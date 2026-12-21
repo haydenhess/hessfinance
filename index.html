@@ -207,6 +207,8 @@ body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 .tbl tr.paidrow td:last-child { border-radius: 0 8px 8px 0; padding-right: 6px; }
 .tbl td:first-child { transition: padding .15s; }
 .tbl td small.logged { display: block; font-size: 0.7rem; color: var(--muted); }
+.tbl tr.subrow td:first-child { padding-left: 18px; font-size: 0.88rem; }
+.tbl tr.splithead td { font-weight: 600; }
 .check { width: 30px; height: 30px; border-radius: 8px; border: 2px solid var(--line); background: var(--card); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; vertical-align: middle; }
 .check svg { width: 18px; height: 18px; fill: none; stroke: var(--navy-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
 .check[aria-checked="true"] { background: var(--good); border-color: var(--good); }
@@ -558,13 +560,14 @@ body.locked { padding-bottom: 40px; }
         const res = await api("/contents/" + p.path, { method: "DELETE", body: { message: "Remove entry from phone", sha: p.sha } });
         if (!res.ok && res.status !== 404) throw new Error("delete " + res.status);
       },
-      async toggleTithing(key, isPaid) {
+      async toggleTithing(key, isPaid, also) {
         // read the latest copy, flip one month, save; retry once if it changed underneath us
         for (let attempt = 0; attempt < 2; attempt++) {
           const f = await readFile("data/tithing.json");
           const doc = f ? JSON.parse(f.text) : { paid: {} };
           const paid = Object.assign({}, doc.paid || {});
           if (isPaid) paid[key] = true; else delete paid[key];
+          Object.entries(also || {}).forEach(([k, v]) => { if (v) paid[k] = true; else delete paid[k]; });
           try { await writeFile("data/tithing.json", JSON.stringify({ paid: paid }, null, 2) + "\n", f && f.sha, "Update tithing"); return paid; }
           catch (e) { if (attempt === 0 && (e.status === 409 || e.status === 422)) continue; throw e; }
         }
@@ -910,6 +913,27 @@ body.locked { padding-bottom: 40px; }
     catch (e) { tithePaid = prev; failed = e && e.auth ? e.message : "Couldn't save that checkbox. Check your connection and try again."; }
     finally { titheSaving = false; renderAll(); if (failed) $("titheNote").textContent = failed; }
   }
+  // Months split into one row per income category. Each part has its own Paid key ("2026-12|BYU TA");
+  // the month key itself ("2026-12") is set only when every part is paid, so Excel and reports work as before.
+  const SPLIT_MONTHS = new Set(["2026-12"]);
+  async function togglePart(monthKey, partKey, partKeys) {
+    if (!store.ready() || titheSaving) return;
+    const prev = tithePaid, next = Object.assign({}, tithePaid);
+    if (next[partKey]) delete next[partKey]; else next[partKey] = true;
+    const allPaid = partKeys.every((k) => next[k]);
+    if (allPaid) next[monthKey] = true; else delete next[monthKey];
+    tithePaid = next; titheSaving = true; renderAll();
+    let failed = false;
+    try { tithePaid = await store.toggleTithing(partKey, !!next[partKey], { [monthKey]: allPaid }); }
+    catch (e) { tithePaid = prev; failed = e && e.auth ? e.message : "Couldn't save that checkbox. Check your connection and try again."; }
+    finally { titheSaving = false; renderAll(); if (failed) $("titheNote").textContent = failed; }
+  }
+  function checkBox(label, on, onTap) {
+    const box = el("button", "check"); box.type = "button";
+    box.setAttribute("role", "checkbox"); box.setAttribute("aria-checked", on); box.setAttribute("aria-label", label);
+    box.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    box.onclick = onTap; const td = el("td"); td.appendChild(box); return td;
+  }
   function renderTithe() {
     const skip = new Set((overview && overview.notTithed) || ["Venmo", "Squeeze", "Robinhood"]);
     const inc = allIncome(), exp = allExpenses(), last = lastMonthIdx(), y = year();
@@ -921,6 +945,27 @@ body.locked { padding-bottom: 40px; }
       const ti = total(inc.filter(inMonth(k)).filter((x) => !skip.has(x.c)));
       const owed = Math.round(ti * 10) / 100;
       const logged = total(exp.filter((x) => x.c === "Tithing" && (x.fm ? x.fm === key : inMonth(k)(x))));
+      const parts = SPLIT_MONTHS.has(key) ? Object.entries(sumBy(inc.filter(inMonth(k)).filter((x) => !skip.has(x.c)))).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]) : [];
+      if (parts.length) {
+        const partKeys = parts.map(([c]) => key + "|" + c);
+        const owedOf = (v) => Math.round(v * 10) / 100;
+        const allPaid = partKeys.every((pk) => tithePaid[pk]);
+        const nDone = partKeys.filter((pk) => tithePaid[pk]).length;
+        const mOwed = parts.reduce((a, [, v]) => a + owedOf(v), 0);
+        tI += ti; tO += mOwed; if (allPaid) nPaid++;
+        const hrow = el("tr", "splithead" + (allPaid ? " paidrow" : ""));
+        const hn = el("td", null, MONTHS[k]); if (logged) hn.appendChild(el("small", "logged", "logged " + money0(logged)));
+        hrow.append(hn, el("td", null, money0(ti)), el("td", null, money(mOwed)), el("td", null, nDone + "/" + parts.length));
+        tbl.appendChild(hrow);
+        parts.forEach(([c, v], j) => {
+          const pk = partKeys[j], on = !!tithePaid[pk], owed = owedOf(v);
+          if (on) tPaid += owed;
+          const r = el("tr", "subrow" + (on ? " paidrow" : ""));
+          r.append(el("td", null, c), el("td", null, money0(v)), el("td", null, money(owed)), checkBox(MONTHS[k] + " " + c + " tithing paid", on, () => togglePart(key, pk, partKeys)));
+          tbl.appendChild(r);
+        });
+        continue;
+      }
       const isPaid = !!tithePaid[key];
       tI += ti; tO += owed; if (isPaid) { tPaid += owed; nPaid++; }
       const tr = el("tr", isPaid ? "paidrow" : null);
