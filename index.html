@@ -138,7 +138,7 @@ label.f select { font: 400 16px var(--f-body); color: var(--ink); background: va
 label.f select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .save { border: 0; background: var(--accent); color: var(--accent-ink); font: 600 var(--t-head) var(--f-body); padding: 14px; border-radius: var(--r-ctl); cursor: pointer; width: 100%; }
 .save.done { background: var(--good); color: #fff; }
-.save .tick { display: inline-block; margin-right: 6px; animation: tick .45s var(--ease); }
+.save .tick { display: inline-block; margin-right: 6px; animation: tick .2s var(--ease); }
 @keyframes tick { from { transform: scale(0) rotate(-30deg); } 60% { transform: scale(1.3); } to { transform: scale(1); } }
 .save:disabled { opacity: .45; cursor: default; }
 .hint { font-size: var(--t-body); color: var(--muted); min-height: 1.2em; }
@@ -174,7 +174,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .yearbar b { font-weight: 600; }
 .banner button { border: 0; background: none; color: var(--bad); font: 600 var(--t-body) var(--f-body); text-decoration: underline; text-underline-offset: 3px; padding: 0; cursor: pointer; }
 button:active { opacity: .8; }
-.check[aria-checked="true"] svg { animation: tick .35s var(--ease); }
+.check[aria-checked="true"] svg { animation: tick .2s var(--ease); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
@@ -182,7 +182,7 @@ button:active { opacity: .8; }
 /* tabs + overview views */
 body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--card); border-top: 1px solid var(--line);
-  display: grid; grid-template-columns: repeat(6, 1fr);
+  display: grid; grid-template-columns: repeat(4, 1fr);
   padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); }
 .tabbar button { border: 0; background: transparent; color: var(--muted); font: 600 var(--t-label) var(--f-body); padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; border-radius: 10px; }
 .tabbar button svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -199,7 +199,9 @@ body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 .summary .v { font-size: var(--t-lead); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .summary .v.neg { color: var(--bad); } .summary .v.pos { color: var(--good); }
 .summary .subline { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); color: var(--muted); font-size: var(--t-body); }
-.summary .subline b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.summary .subline b.neg { color: var(--bad); }
+.summary .subline b:not(.neg) { color: var(--ink); }
+.summary .subline b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .emptybox { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); color: var(--muted); padding: var(--s2) 0; }
 .textbtn { border: 0; background: none; color: var(--accent); font: 600 var(--t-body) var(--f-body); padding: 4px 0; cursor: pointer; }
 .stat { padding: 0; min-width: 0; }
@@ -255,15 +257,21 @@ mark { background: var(--chip); color: inherit; border-radius: 3px; padding: 0 1
 .legend span { display: inline-flex; align-items: center; gap: 5px; }
 .legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .lg-in { background: var(--chart); } .lg-out { background: var(--chart-2); }
-.vs { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; align-items: end; height: 150px; margin-top: 6px; }
-.vs .g { display: flex; flex-direction: column; align-items: center; height: 100%; gap: 4px; cursor: pointer; border-radius: 6px; }
-.vs .g.sel { background: var(--chip); }
-.vs .g.sel span { color: var(--accent); font-weight: 700; }
-.vs .pair { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 2px; padding: 0 1px; }
-.vs .pair i { display: block; width: 45%; border-radius: 3px 3px 0 0; min-height: 2px; }
-.vs .pair i.in { background: var(--chart); } .vs .pair i.out { background: var(--chart-2); }
-.vs .g span { font-size: 11px; color: var(--muted); }
-.vs .g.future { opacity: .35; }
+/* cash flow on Income: green in, red out, and one color for each kind of spending in the flow view */
+#cashCard { --rent: #2f6db3; --food: #dd6b20; --fun: #6a5bb8; --go: #c2407f; --tithe: #c79a1e; --kept: #2e8b57; --other: #8a867a; --in1: #2e8b57; --in2: #1f8f96; --in3: #7d9a3c; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #cashCard { --rent: #4f8fd6; --food: #d9742f; --fun: #8878d8; --go: #d05c90; --tithe: #b98f22; --kept: #35a06a; --other: #8793a3; --in1: #35a06a; --in2: #2f9ea6; --in3: #8fae4a; } }
+:root[data-theme="dark"] #cashCard { --rent: #4f8fd6; --food: #d9742f; --fun: #8878d8; --go: #d05c90; --tithe: #b98f22; --kept: #35a06a; --other: #8793a3; --in1: #35a06a; --in2: #2f9ea6; --in3: #8fae4a; }
+#cashCard .seg { margin: var(--s1) 0 var(--s4); }
+#cashCard svg { display: block; width: 100%; height: auto; }
+#cashCard svg text { font-family: var(--f-body); font-size: 12px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+#cashCard svg text.nm { fill: var(--ink); font-weight: 600; } #cashCard svg text.am { fill: var(--ink); }
+#cashCard .legend { margin-top: var(--s3); flex-wrap: wrap; } #cashCard .legend span { white-space: nowrap; }
+#cashCard .legend i { background: var(--good); } #cashCard .legend i.o { background: var(--bad); } #cashCard .legend i.k { width: 16px; height: 3px; border-radius: 2px; background: var(--ink); }
+.vs { position: relative; } .vs svg { position: relative; z-index: 1; pointer-events: none; }
+.vs .hit { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(12, 1fr); }
+.vs .hit button { border: 0; background: none; border-radius: 6px; padding: 0 0 2px; display: flex; align-items: flex-end; justify-content: center; font: 500 11px var(--f-body); color: var(--muted); cursor: pointer; min-width: 0; }
+.vs .hit button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-weight: 700; }
+.vs .hit button:disabled { opacity: .45; cursor: default; }
 .vsnote { margin-top: var(--s3); font-size: var(--t-body); color: var(--muted); }
 .vsnote b { color: var(--ink); } .vsnote b.pos { color: var(--good); } .vsnote b.neg { color: var(--bad); }
 .cols { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 120px; }
@@ -292,7 +300,13 @@ mark { background: var(--chip); color: inherit; border-radius: 3px; padding: 0 1
 .saveform { display: flex; flex-direction: column; gap: 12px; }
 .saveform .row2 { grid-template-columns: 1fr 1fr; }
 .saveform select { font: 400 1rem var(--f-body); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 11px 12px; width: 100%; }
-.chart svg { width: 100%; height: 150px; display: block; }
+.chart { --chart-2: #9c947f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chart { --chart-2: #7f93b0; } }
+:root[data-theme="dark"] .chart { --chart-2: #7f93b0; }
+.chart svg { width: 100%; height: auto; display: block; }
+.chart .legend { flex-wrap: wrap; } .chart .legend span { white-space: nowrap; }
+.acct .row + .row { margin-top: calc(-1 * var(--s3)); } .acct .btns { gap: 0 var(--s5); }
+.saveform .save { margin-top: var(--s1); }
 .chart .legend { margin-top: var(--s2); font-size: var(--t-body); }
 .chart .legend b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 2px; }
 .chart .axis { display: flex; justify-content: space-between; font-size: var(--t-label); color: var(--muted); margin-top: var(--s1); }
@@ -335,6 +349,84 @@ body.sheet-open { overflow: hidden; }
 .report .stats { grid-template-columns: repeat(3, 1fr); }
 .closebtn { border: 0; background: none; color: var(--accent); padding: 8px 0 8px 12px; font: 600 var(--t-body) var(--f-body); cursor: pointer; }
 body.locked { padding-bottom: 40px; }
+
+/* home */
+.brand > div { flex: 1; min-width: 0; }
+.gear { display: none; border: 0; background: none; color: var(--accent); width: 44px; height: 44px; margin-right: -10px; padding: 10px; cursor: pointer; flex: 0 0 auto; }
+body[data-view="home"] .gear { display: block; }
+.gear svg { width: 24px; height: 24px; display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tap { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+button.card.gauge { display: flex; color: var(--panel-ink); }
+.chev { color: var(--accent); font-size: var(--t-title); line-height: 1; }
+.pacehead { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); }
+.pacehead .tag { margin-left: 0; white-space: nowrap; }
+.pacenum { display: block; margin-top: var(--s3); font-size: var(--t-title); font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.pacenum small { font-size: var(--t-body); font-weight: 400; letter-spacing: 0; color: var(--muted); }
+.pacesay { display: block; font-size: var(--t-body); color: var(--muted); }
+.pacesay.neg { color: var(--bad); font-weight: 600; }
+.pace svg { display: block; width: 100%; height: auto; margin-top: var(--s3); }
+.pace .axis { display: flex; justify-content: space-between; font-size: var(--t-label); color: var(--muted); margin-top: var(--s1); }
+.pace .legend { margin-top: var(--s2); }
+.legend i.ln { width: 16px; height: 0; border-radius: 0; border-top: 2.5px solid var(--chart); }
+.legend i.ln.dash { border-top: 2px dashed var(--muted); }
+.near { display: grid; grid-template-columns: 1fr auto; gap: 6px var(--s3); padding: var(--s3) 0; border-top: 1px solid var(--line); }
+.near:first-child { border-top: 0; }
+.near:last-child { padding-bottom: 0; }
+.near b { font-weight: 600; } .near b small { font-weight: 400; font-size: var(--t-label); color: var(--muted); margin-left: 6px; font-variant-numeric: tabular-nums; }
+.near .st { font-weight: 600; font-variant-numeric: tabular-nums; } .near .st.neg { color: var(--bad); }
+.near .bar { grid-column: 1 / -1; height: 6px; }
+.net .v { display: block; margin-top: var(--s1); font-size: var(--t-title); font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.net .v.pos { color: var(--good); } .net .v.neg { color: var(--bad); }
+button.item { display: grid; grid-template-columns: 1fr auto; border: 0; border-top: 1px solid var(--line); background: none; padding-left: 0; padding-right: 0; }
+.waitline { align-self: flex-start; text-align: left; }
+.wrap { padding-bottom: 52px; }
+body.locked .wrap { padding-bottom: 0; }
+
+/* add button and the panels that come up from the bottom */
+.fab { display: none; position: fixed; z-index: 21; right: max(16px, env(safe-area-inset-right, 0px), calc(50vw - 240px)); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); align-items: center; gap: var(--s2);
+  border: 0; border-radius: var(--r-card); background: var(--accent); color: var(--accent-ink); font: 600 var(--t-head) var(--f-body); padding: 14px 20px 14px 16px; box-shadow: 0 0 0 3px var(--bg); cursor: pointer; }
+.fab svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+body:not(.locked) .fab { display: inline-flex; }
+body.panel-open { overflow: hidden; }
+.scrim { position: fixed; inset: 0; z-index: 39; background: rgba(8,16,27,.5); animation: fade .15s linear; }
+.panelbox { position: fixed; left: 0; right: 0; top: 0; height: 100%; z-index: 40; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
+.panel { pointer-events: auto; background: var(--card); width: 100%; max-width: 512px; margin: 0 auto; max-height: calc(100% - env(safe-area-inset-top, 0px) - 12px); overflow-y: auto; overscroll-behavior: contain; border-radius: var(--r-card) var(--r-card) 0 0;
+  padding: 0 max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); animation: rise .2s var(--ease); }
+.closing .panel { transform: translateY(100%); transition: transform .15s ease-in; }
+.scrim.closing { opacity: 0; transition: opacity .15s linear; }
+@keyframes rise { from { transform: translateY(100%); } }
+@keyframes fade { from { opacity: 0; } }
+.panelhead { position: sticky; top: 0; z-index: 2; background: var(--card); display: flex; justify-content: space-between; align-items: center; padding: var(--s3) 0; }
+.panelhead h2:focus { outline: none; }
+.panelhead .closebtn { padding: 10px 0 10px 16px; }
+.after { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); }
+.after .textbtn { flex: 0 0 auto; }
+.setrow { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); width: 100%; min-height: 50px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: 500 var(--t-body) var(--f-body); text-align: left; cursor: pointer; padding: 0; }
+.setrow:first-child { border-top: 0; }
+.setrow.off { color: var(--bad); }
+/* tithing on Income: only what is still to pay, ready to check off */
+.due { display: grid; grid-template-columns: 1fr auto auto; gap: var(--s3); align-items: center; padding: var(--s3) 0; border-top: 1px solid var(--line); }
+.due b { display: block; font-weight: 600; } .due small { color: var(--muted); font-size: var(--t-label); } .due .num { font-weight: 600; }
+.due.paid b, .due.paid .num { color: var(--muted); }
+.due .check { position: relative; } .due .check::after { content: ""; position: absolute; inset: -8px; }
+.due .paidcell { display: inline-flex; align-items: center; gap: 6px; } .due .paidcell small { color: var(--good); font-weight: 600; }
+#titheCard .pacenum { margin: 0 0 var(--s3); } #titheCard .foottap { border-top: 1px solid var(--line); padding-top: var(--s3); }
+#tithePanel .yearbar { margin: var(--s4) 0; } #titheTbl { margin: var(--s4) 0; }
+/* spending: one list of categories with their budgets, then details in a panel */
+button.near { width: 100%; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; padding: var(--s3) 0; }
+button.near:first-child { border-top: 0; } button.near:last-child { padding-bottom: var(--s1); }
+.near .chev { font-size: var(--t-head); margin-left: 6px; }
+.near .st small { font-weight: 400; color: var(--muted); font-size: var(--t-label); margin-left: 4px; }
+.near b small { white-space: nowrap; } #budgetNote { margin-top: var(--s3); }
+.panel .summary { padding-top: 0; }
+.panel h3 { font-weight: 600; font-size: var(--t-head); margin: var(--s5) 0 var(--s2); }
+.six svg { display: block; width: 100%; height: auto; }
+.six svg text { font: 500 11px var(--f-body); fill: var(--muted); font-variant-numeric: tabular-nums; } .six svg text.on { fill: var(--ink); font-weight: 700; }
+.six .legend { margin-top: var(--s2); }
+.facts { margin: var(--s4) 0 0; } .facts > div { display: flex; justify-content: space-between; gap: var(--s4); padding: var(--s3) 0; border-top: 1px solid var(--line); }
+.facts dt { color: var(--muted); } .facts dd { margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere; min-width: 0; }
+#entryPanel .btns { margin-top: var(--s4); } #entryPanel .ghost.off { color: var(--bad); }
+#v-reports[data-focus="notif"] :is(#yearsCard, #pastCard, #reportOpen), #v-reports[data-focus="past"] :is(#notifCard, #yearsCard), #v-reports[data-focus="years"] :is(#notifCard, #pastCard, #reportOpen) { display: none; }
 </style>
 </head>
 <body>
@@ -343,6 +435,7 @@ body.locked { padding-bottom: 40px; }
     <img class="logo" alt="" src="icon-192.png">
     <div><div class="eyebrow" id="monthLabel">This month</div>
     <h1 id="viewTitle">Hess Finance</h1></div>
+    <button class="gear" id="gear" type="button" aria-label="Settings" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.8"/><circle cx="12" cy="12" r="6.6"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.85 1.85M16.65 16.65l1.85 1.85M18.5 5.5l-1.85 1.85M7.35 16.65L5.5 18.5"/></svg></button>
   </header>
 
   <div class="banner" id="offline" hidden></div>
@@ -357,54 +450,21 @@ body.locked { padding-bottom: 40px; }
     <div class="hint" id="setupHint" role="status" aria-live="polite"></div>
   </section>
 
-  <!-- ADD -->
-  <div class="view" id="v-add">
-    <section class="card gauge" id="gauge" aria-label="This month">
-      <div class="eyebrow" id="gaugeLabel">Left to spend this month</div>
-      <div class="lead" id="leftLine" aria-live="polite"><span class="skel lg"></span></div>
-      <div class="bar" id="bar"><i></i></div>
-      <div class="gauge-foot">
-        <span><b class="num" id="spent">$0</b> spent of <span class="num" id="budget">$0</span></span>
+  <!-- HOME -->
+  <div class="view" id="v-home">
+    <button class="card gauge tap" id="gauge" type="button">
+      <span class="eyebrow" id="gaugeLabel">Left to spend this month</span>
+      <span class="lead" id="leftLine"><span class="skel lg"></span></span>
+      <span class="gauge-foot">
+        <span><b class="num" id="spent">$0</b> spent of <span class="num" id="budget">$0</span>, rent included</span>
         <span>Earned <b class="num" id="earned">$0</b></span>
-      </div>
-    </section>
-
-    <section class="card entry" aria-label="Add an entry">
-      <div class="seg" role="group" aria-label="Type">
-        <button id="tExp" aria-pressed="true">Expense</button>
-        <button id="tInc" aria-pressed="false">Income</button>
-      </div>
-      <label class="amount" for="amt"><span>$</span><input id="amt" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Amount"></label>
-      <div>
-        <div class="eyebrow" style="margin-bottom:8px">Category</div>
-        <div class="chips" id="chips"></div>
-      </div>
-      <div class="leftnote" id="catLeft" hidden></div>
-      <div class="row2">
-        <label class="f">Date<input type="date" id="date"></label>
-        <label class="f" id="descWrap" hidden>Description<input id="desc" placeholder="Paycheck"></label>
-        <label class="f" id="noteWrapShort">Notes<input id="noteA" placeholder="Optional"></label>
-      </div>
-      <label class="f" id="noteWrapLong" hidden>Notes<input id="noteB" placeholder="Optional"></label>
-      <label class="f" id="forWrap" hidden>For month<select id="forMonth"></select></label>
-      <button class="save" id="save">Save entry</button>
-      <div class="hint" id="hint" role="status" aria-live="polite"></div>
-    </section>
-
-    <section class="card" aria-label="Waiting to sync">
-      <div class="head"><h2>Waiting to go into Excel</h2><span class="pill num" id="qCount">0</span></div>
-      <div class="list" id="queue"><div class="empty">Nothing waiting. New entries show up here until they're added to your workbook.</div></div>
-    </section>
-  </div>
-
-  <!-- BUDGET -->
-  <div class="view" id="v-budget" hidden>
-    <div class="months" id="m-budget"></div>
-    <div class="summary" id="budgetStats"></div>
-    <section class="card">
-      <table class="tbl" id="budgetTbl"></table>
-    </section>
-    <p class="note" id="budgetNote"></p>
+      </span>
+    </button>
+    <button class="card tap pace" id="paceCard" type="button"></button>
+    <button class="card tap" id="nearCard" type="button"></button>
+    <button class="card tap net" id="netCard" type="button"></button>
+    <section class="card"><div class="head"><h2>Last five entries</h2></div><div class="list" id="recent"></div></section>
+    <button class="textbtn waitline" id="waitLine" type="button" hidden></button>
   </div>
 
   <!-- SPENDING -->
@@ -417,7 +477,7 @@ body.locked { padding-bottom: 40px; }
     </div>
     <div class="searchnote" id="searchNote" hidden></div>
     <div class="summary" id="spendStats"></div>
-    <section class="card"><div class="head"><h2>By category</h2></div><div id="spendCats"></div></section>
+    <section class="card"><div class="head"><h2 id="catsTitle">Categories and budget</h2></div><div id="spendCats"></div><p class="note" id="budgetNote" hidden></p></section>
     <section class="card"><div class="head"><h2>Every expense</h2><span class="pill num" id="spendCount">0</span></div><div class="list" id="spendList"></div></section>
   </div>
 
@@ -425,23 +485,20 @@ body.locked { padding-bottom: 40px; }
   <div class="view" id="v-income" hidden>
     <div class="months" id="m-income"></div>
     <div class="summary" id="incStats"></div>
-    <section class="card"><div class="head"><h2>Income vs spending</h2><div class="legend"><span><i class="lg-in"></i>Income</span><span><i class="lg-out"></i>Spending</span></div></div><div class="vs" id="incCols"></div><div class="vsnote" id="vsNote"></div></section>
+    <section class="card" id="cashCard"><div class="head"><h2>Cash flow</h2></div>
+      <div class="seg" id="cashSeg" role="group" aria-label="Cash flow view"><button type="button" id="cfMonth" aria-pressed="true">By month</button><button type="button" id="cfFlow" aria-pressed="false">Where it went</button></div>
+      <div id="incCols"></div><div class="vsnote" id="vsNote"></div></section>
+    <section class="card" id="titheCard"><div class="head"><h2>Tithing</h2><span class="tag" id="titheTag"></span></div>
+      <div id="titheDue"></div><div class="hint err" id="titheHint" role="status" aria-live="polite" hidden></div>
+      <div class="foottap"><button class="textbtn" id="titheAll" type="button">See every month</button></div></section>
     <section class="card"><div class="head"><h2>By source</h2></div><div id="incCats"></div></section>
     <section class="card"><div class="head"><h2>Every deposit</h2><span class="pill num" id="incCount">0</span></div><div class="list" id="incList"></div></section>
-  </div>
-
-  <!-- TITHING -->
-  <div class="view" id="v-tithe" hidden>
-    <div class="summary" id="titheStats"></div>
-    <div class="yearbar" id="titheOld" hidden></div>
-    <section class="card"><table class="tbl" id="titheTbl"></table></section>
-    <p class="note" id="titheNote"></p>
   </div>
 
   <!-- SAVINGS -->
   <div class="view" id="v-save" hidden>
     <div class="summary" id="saveStats"></div>
-    <section class="card saveform" id="saveForm" hidden></section>
+    <div class="hint ok" id="savedNote" role="status" aria-live="polite" hidden></div>
     <div id="saveCards"></div>
     <p class="note" id="saveNote"></p>
   </div>
@@ -463,18 +520,92 @@ body.locked { padding-bottom: 40px; }
   </div>
 
   <div class="foot"><span id="syncedAt"></span>
-    <div class="footlinks" id="footLinks" hidden><button class="linkbtn" id="openNotif" type="button">Notifications</button><button class="linkbtn" id="openPast" type="button">Past reports</button><button class="linkbtn" id="openYears" type="button">Past years</button></div>
-    <button class="linkbtn" id="forget" type="button" hidden>Disconnect this phone</button></div>
+  </div>
 </div>
 
+<button class="fab" id="fab" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" id="fabPlus"><path d="M12 5v14M5 12h14"/></svg><span id="fabText">Add</span></button>
+
 <nav class="tabbar" role="tablist" aria-label="Sections">
-  <button role="tab" data-v="add" aria-selected="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add</button>
+  <button role="tab" data-v="home" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</button>
   <button role="tab" data-v="spend" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Spending</button>
   <button role="tab" data-v="income" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Income</button>
-  <button role="tab" data-v="budget" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Budget</button>
   <button role="tab" data-v="save" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Savings</button>
-  <button role="tab" data-v="tithe" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 2v3M10.5 9L12 5l1.5 4M9 21V12l3-3 3 3v9M4 21v-6l5-3M20 21v-6l-5-3M3 21h18M11 21v-3h2v3"/></svg>Tithing</button>
 </nav>
+
+<!-- PANELS: come up from the bottom. Only one is open at a time. -->
+<div class="scrim" id="scrim" hidden></div>
+<div class="panelbox" id="addPanel" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+    <div class="panelhead"><h2 id="addTitle" tabindex="-1">Add an entry</h2><button class="closebtn" type="button" data-close>Done</button></div>
+    <div class="entry">
+      <div class="seg" id="kindSeg" role="group" aria-label="Type">
+        <button id="tExp" aria-pressed="true">Expense</button>
+        <button id="tInc" aria-pressed="false">Income</button>
+      </div>
+      <label class="amount" for="amt"><span>$</span><input id="amt" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Amount"></label>
+      <div>
+        <div class="eyebrow" style="margin-bottom:8px">Category</div>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="leftnote" id="catLeft" hidden></div>
+      <div class="row2">
+        <label class="f">Date<input type="date" id="date"></label>
+        <label class="f" id="descWrap" hidden>Description<input id="desc" placeholder="Paycheck"></label>
+        <label class="f" id="noteWrapShort">Notes<input id="noteA" placeholder="Optional"></label>
+      </div>
+      <label class="f" id="noteWrapLong" hidden>Notes<input id="noteB" placeholder="Optional"></label>
+      <label class="f" id="forWrap" hidden>For month<select id="forMonth"></select></label>
+      <button class="save" id="save">Save entry</button>
+      <div class="after"><div class="hint" id="hint" role="status" aria-live="polite"></div><button class="textbtn" id="undo" type="button" hidden>Undo</button></div>
+    </div>
+  </div>
+</div>
+<div class="panelbox" id="savePanel" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="saveTitle">
+    <div class="panelhead"><h2 id="saveTitle" tabindex="-1"></h2><button class="closebtn" type="button" data-close>Cancel</button></div>
+    <div class="saveform" id="saveForm"></div>
+  </div>
+</div>
+<div class="panelbox" id="tithePanel" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="titheTitle">
+    <div class="panelhead"><h2 id="titheTitle" tabindex="-1">Tithing</h2><button class="closebtn" type="button" data-close>Done</button></div>
+    <div class="summary" id="titheStats"></div>
+    <div class="yearbar" id="titheOld" hidden></div>
+    <table class="tbl" id="titheTbl"></table>
+    <p class="note" id="titheNote"></p>
+  </div>
+</div>
+<div class="panelbox" id="catPanel" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="catTitle">
+    <div class="panelhead"><h2 id="catTitle" tabindex="-1"></h2><button class="closebtn" type="button" data-close>Done</button></div>
+    <div id="catBody"></div>
+  </div>
+</div>
+<div class="panelbox" id="entryPanel" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="entryTitle">
+    <div class="panelhead"><h2 id="entryTitle" tabindex="-1"></h2><button class="closebtn" id="entryDone" type="button">Done</button></div>
+    <div id="entryBody"></div>
+    <div class="after"><div class="hint" id="entryHint" role="status" aria-live="polite"></div><button class="textbtn" id="undoDelete" type="button" hidden>Undo</button></div>
+  </div>
+</div>
+<div class="panelbox" id="setPanel" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="panelhead"><h2 id="setTitle" tabindex="-1">Settings</h2><button class="closebtn" type="button" data-close>Done</button></div>
+    <div>
+      <button class="setrow" id="openNotif" type="button">Notifications<span class="chev" aria-hidden="true">›</span></button>
+      <button class="setrow" id="openPast" type="button">Past reports<span class="chev" aria-hidden="true">›</span></button>
+      <button class="setrow" id="openYears" type="button">Past years<span class="chev" aria-hidden="true">›</span></button>
+      <button class="setrow off" id="forget" type="button" hidden>Disconnect this phone</button>
+    </div>
+  </div>
+</div>
+<div class="panelbox" id="queuePanel" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="queueTitle">
+    <div class="panelhead"><h2 id="queueTitle" tabindex="-1">Waiting to go into Excel <span class="pill num" id="qCount">0</span></h2><button class="closebtn" type="button" data-close>Done</button></div>
+    <div class="list" id="queue"></div>
+    <div class="hint err" id="queueHint" role="status" aria-live="polite"></div>
+  </div>
+</div>
 
 <script>
 (function () {
@@ -588,6 +719,12 @@ body.locked { padding-bottom: 40px; }
         const out = await writeFile(path, JSON.stringify(entry, null, 2) + "\n", null, "Add entry from phone");
         return Object.assign({}, entry, { id: id, sha: out.content.sha, path: path });
       },
+      async updateEntry(p, entry) {
+        const path = "entries/" + p.id + ".json", f = await readFile(path);
+        if (!f) { const e = new Error("That one already went into Excel, so change it in the workbook."); e.gone = true; throw e; }
+        const out = await writeFile(path, JSON.stringify(entry, null, 2) + "\n", f.sha, "Edit entry from phone");
+        return Object.assign({}, entry, { id: p.id, sha: out.content.sha, path: path });
+      },
       async removeEntry(p) {
         const res = await api("/contents/" + p.path, { method: "DELETE", body: { message: "Remove entry from phone", sha: p.sha } });
         if (!res.ok && res.status !== 404) throw new Error("delete " + res.status);
@@ -609,8 +746,8 @@ body.locked { padding-bottom: 40px; }
 
   let kind = "Expense", category = "", config = null, overview = null, pending = [], confirmId = null;
   let loadFailed = false;  // last load from GitHub failed (shown in empty states)
-  let view = "add";
-  let sel = { budget: new Date().getMonth(), spend: new Date().getMonth(), income: new Date().getMonth() }; // -1 = whole year
+  let view = "home";
+  let sel = { spend: new Date().getMonth(), income: new Date().getMonth() }; // -1 = whole year
 
   $("date").value = today();
   $("monthLabel").textContent = MONTHS[new Date().getMonth()] + " " + new Date().getFullYear();
@@ -619,12 +756,12 @@ body.locked { padding-bottom: 40px; }
   function year() { return (overview && overview.year) || new Date().getFullYear(); }
   function allExpenses() {
     const base = overview ? overview.expenses.map((x) => ({ d: x.d, c: x.c, a: x.a, n: x.n, fm: x.fm })) : [];
-    pending.filter((p) => p.kind === "Expense").forEach((p) => base.push({ d: p.date, c: p.category, a: p.amount, n: p.notes || "", fm: p.forMonth, pending: true }));
+    pending.filter((p) => p.kind === "Expense").forEach((p) => base.push({ d: p.date, c: p.category, a: p.amount, n: p.notes || "", fm: p.forMonth, pending: true, id: p.id }));
     return base.filter((x) => x.d.startsWith(String(year())));
   }
   function allIncome() {
     const base = overview ? overview.income.map((x) => ({ d: x.d, c: x.c, a: x.a, n: x.n, desc: x.desc })) : [];
-    pending.filter((p) => p.kind === "Income").forEach((p) => base.push({ d: p.date, c: p.category, a: p.amount, n: p.notes || "", desc: p.description, pending: true }));
+    pending.filter((p) => p.kind === "Income").forEach((p) => base.push({ d: p.date, c: p.category, a: p.amount, n: p.notes || "", desc: p.description, pending: true, id: p.id }));
     return base.filter((x) => x.d.startsWith(String(year())));
   }
   const inMonth = (m) => (x) => m < 0 || Number(x.d.slice(5, 7)) === m + 1;
@@ -687,7 +824,7 @@ body.locked { padding-bottom: 40px; }
     if (p) { $("yearBarText").textContent = "Looking at " + pastYear; $("yearBack").textContent = "Back to " + nowYear(); }
     $("monthLabel").textContent = p ? String(pastYear) : MONTHS[new Date().getMonth()] + " " + nowYear();
   }
-  const monthsTo = (m) => { sel.budget = sel.spend = sel.income = m; };
+  const monthsTo = (m) => { sel.spend = sel.income = m; };
   async function loadYear(y) {
     const [c, o] = await Promise.all([store.readJSON("data/years/" + y + "/config.json"), store.readJSON("data/years/" + y + "/overview.json")]);
     return c && o ? { c, o } : null;
@@ -714,7 +851,7 @@ body.locked { padding-bottom: 40px; }
     const box = $("yearList"); box.textContent = "";
     for (let y = nowYear() - 1; y >= FIRST_YEAR; y--) {
       const b = el("button", "rep"), t = el("div"); b.type = "button";
-      t.append(el("b", null, String(y)), el("small", null, "Spending, income, budget and tithing"));
+      t.append(el("b", null, String(y)), el("small", null, "Spending, budget, income and tithing"));
       b.append(t, el("span", "chev", "›")); b.onclick = () => openYear(y); box.appendChild(b);
     }
     if (!box.children.length) box.appendChild(el("div", "empty", FIRST_YEAR + " shows up here on January 1."));
@@ -727,12 +864,13 @@ body.locked { padding-bottom: 40px; }
   const shown = new WeakMap();
 
   // ---------- tabs
-  const titles = { add: "Hess Finance", budget: "Budget", spend: "Spending", income: "Income", tithe: "Tithing", save: "Savings" };
+  const titles = { home: "Hess Finance", spend: "Spending", income: "Income", save: "Savings" };
   function show(v) {
-    if (pastYear && (v === "add" || v === "save")) closeYear();  // adding and savings are always about today
-    view = v;
+    if (pastYear && (v === "home" || v === "save")) closeYear();  // adding and savings are always about today
+    view = v; document.body.dataset.view = v; justPaid.clear(); $("savedNote").hidden = true;
+    $("fabText").textContent = v === "save" ? "Update balance" : "Add"; $("fabPlus").style.display = v === "save" ? "none" : "";
     document.querySelectorAll(".tabbar button").forEach((b) => b.setAttribute("aria-selected", b.dataset.v === v));
-    ["add", "budget", "spend", "income", "tithe", "save"].forEach((k) => { $("v-" + k).hidden = k !== v; });
+    ["home", "spend", "income", "save"].forEach((k) => { $("v-" + k).hidden = k !== v; });
     $("viewTitle").textContent = titles[v];
     try { history.replaceState(null, "", "#" + v); } catch (e) {}
     renderAll(); window.scrollTo(0, 0);
@@ -761,7 +899,65 @@ body.locked { padding-bottom: 40px; }
   }
   function stat(box, label, value, cls) { const s = el("div", "stat"); s.append(el("div", "eyebrow", label), el("div", "v" + (cls ? " " + cls : ""), value)); box.appendChild(s); }
 
-  // ---------- ADD view
+  // ---------- panels that come up from the bottom: Add, Settings and the list waiting for Excel
+  const justPaid = new Set();  // boxes checked on this visit stay in view until you leave, in case of a wrong tap
+  let panel = null, opener = null, editing = null, entryBack = null;
+  function openPanel(id) {
+    if (panel) closePanel(true);
+    opener = document.activeElement; panel = id;
+    [$("scrim"), $(id)].forEach((x) => { x.classList.remove("closing"); x.hidden = false; });
+    document.body.classList.add("panel-open");
+    [document.querySelector(".wrap"), document.querySelector(".tabbar"), $("fab")].forEach((x) => { x.inert = true; });
+    fitPanel(); $(id).firstElementChild.scrollTop = 0;
+    const h = $(id).querySelector("h2"); if (h) h.focus({ preventScroll: true });
+  }
+  function closePanel(now) {
+    if (!panel) return;
+    if (!now && ((editing && $("save").disabled) || (panel === "savePanel" && savingSaving))) return;  // still saving
+    const boxes = [$("scrim"), $(panel)], was = panel; panel = null; confirmId = null; entryBack = null;
+    if (was === "addPanel" && editing) endEdit(); if (was === "savePanel") saveMode = null;
+    document.body.classList.remove("panel-open");
+    [document.querySelector(".wrap"), document.querySelector(".tabbar"), $("fab")].forEach((x) => { x.inert = false; });
+    $("forget").dataset.sure = ""; $("forget").textContent = "Disconnect this phone";
+    if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+    const hide = () => boxes.forEach((x) => { if (x.id === panel || (panel && x.id === "scrim")) return; x.hidden = true; x.classList.remove("closing"); });
+    if (now) hide(); else { boxes.forEach((x) => x.classList.add("closing")); setTimeout(hide, 150); }
+  }
+  // keep the panel above the keyboard
+  function fitPanel() {
+    const vv = window.visualViewport; if (!panel || !vv) return;
+    $(panel).style.top = vv.offsetTop + "px"; $(panel).style.height = vv.height + "px";
+  }
+  if (window.visualViewport) ["resize", "scroll"].forEach((n) => window.visualViewport.addEventListener(n, fitPanel));
+  $("scrim").onclick = () => closePanel();
+  document.querySelectorAll("[data-close]").forEach((b) => b.onclick = () => closePanel());
+  // opens on Expense with today's date; an amount typed but not saved is still there when it opens again
+  function openAdd(k) {
+    if (!store.ready()) return;
+    if (pastYear) show("home");  // adding is always about today
+    if (!$("amt").value.trim() || k === "Income") { $("date").value = today(); setKind(k || "Expense"); }
+    if (!$("save").disabled) { hint(""); $("undo").hidden = true; }
+    openPanel("addPanel");
+  }
+  function openEdit(p) {
+    openPanel("addPanel"); editing = p;
+    $("addTitle").textContent = "Edit entry"; $("save").textContent = "Save changes"; $("kindSeg").hidden = true; $("addPanel").querySelector("[data-close]").textContent = "Cancel";
+    setKind(p.kind); category = p.category; $("amt").value = Number(p.amount).toFixed(2); $("date").value = p.date;
+    $("noteA").value = $("noteB").value = p.notes || ""; $("desc").value = p.description || "";
+    renderChips(); renderCatLeft(); renderForMonth();
+    if (p.forMonth) { const f = $("forMonth"); if (!Array.from(f.options).some((o) => o.value === p.forMonth)) { const o = el("option", null, fmtForMonth(p.forMonth)); o.value = p.forMonth; f.appendChild(o); } f.value = p.forMonth; }
+    hint(""); $("undo").hidden = true;
+  }
+  function endEdit() {
+    editing = null; $("addTitle").textContent = "Add an entry"; $("save").textContent = "Save entry"; $("kindSeg").hidden = false; $("addPanel").querySelector("[data-close]").textContent = "Done";
+    ["amt", "noteA", "noteB", "desc"].forEach((k) => { $(k).value = ""; }); $("date").value = today(); setKind("Expense"); hint("");
+  }
+  $("fab").onclick = () => { if (view === "save") openSave("update"); else openAdd(view === "income" ? "Income" : "Expense"); };
+  $("titheAll").onclick = () => { renderTithe(); openPanel("tithePanel"); };
+  $("gear").onclick = () => openPanel("setPanel");
+  $("waitLine").onclick = () => { renderQueue(); openPanel("queuePanel"); };
+
+  // ---------- ADD panel
   function categories() { const c = config ? orderedCats(config) : savedCats(); if (!c) return []; return kind === "Expense" ? (c.expenseCategories || []) : (c.incomeCategories || []); }
   function setKind(k) {
     kind = k; category = "";
@@ -803,28 +999,105 @@ body.locked { padding-bottom: 40px; }
     e.insertAdjacentHTML("afterbegin", left >= 0 ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v6M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>');
     e.appendChild(el("span", null, left >= 0 ? money(left) + " left in " + category + " this month" : category + " is " + money(-left) + " over budget this month"));
   }
-  function renderAdd() {
-    const m = new Date().getMonth();
-    const spent = total(spending(allExpenses().filter(inMonth(m))));
+  // ---------- HOME view. Every figure comes from the same helpers the other screens use.
+  const NEAR = 0.8;  // a category is "close" once 80 percent of its budget is spent
+  const notReady = () => (loadFailed ? "Not loaded yet" : "Loading");
+  function renderHome() {
+    const now = new Date(), m = now.getMonth(), ready = !!(config || overview);
+    const rows = spending(allExpenses().filter(inMonth(m))), spent = total(rows);
     const earned = total(allIncome().filter(inMonth(m)));
     const bud = Object.values(budgets()).reduce((a, b) => a + (b || 0), 0);
     $("spent").textContent = money0(spent); $("budget").textContent = money0(bud); $("earned").textContent = money0(earned);
     const over = bud > 0 && spent > bud;
-    $("bar").firstElementChild.style.width = (bud ? Math.min(100, spent / bud * 100) : 0) + "%";
-    $("bar").classList.toggle("over", over); $("gauge").classList.toggle("over", over);
+    $("gauge").classList.toggle("over", ready && over); $("gauge").classList.toggle("loading", !ready);
     const ll = $("leftLine"); ll.textContent = "";
-    $("gauge").classList.toggle("loading", !config && !overview);
-    if (!config && !overview) { ll.appendChild(el("span", "skel lg")); $("gaugeLabel").textContent = loadFailed ? "This month isn't loaded yet" : "Loading this month"; }
+    if (!ready) { ll.appendChild(loadFailed ? el("span", "word", "Not loaded yet") : el("span", "skel lg")); $("gaugeLabel").textContent = "Left to spend this month"; }
     else {
       $("gaugeLabel").textContent = over ? "Over budget this month" : "Left to spend this month";
-      ll.append(el("span", "big num", money0(Math.abs(bud - spent))), el("span", "word", over ? "over" : "left"));
+      ll.append(el("span", "big num", money0(Math.abs(bud - spent))));
     }
-    renderCatLeft(); renderQueue();
+    renderPace(rows, now, ready); renderNear(rows, ready); renderNet(earned, spent, ready); renderRecent();
+    const n = pending.length, w = $("waitLine"); w.hidden = !n;
+    w.textContent = n + (n === 1 ? " entry" : " entries") + " waiting to go into Excel ›";
   }
+  // this month's spending added up day by day, next to an even pace toward the budget.
+  // Rent is counted. It goes out at the start of the month, so the pace line starts at the rent budget and the rest spreads evenly.
+  function renderPace(rows, now, ready) {
+    const box = $("paceCard"); box.textContent = "";
+    const head = el("span", "pacehead"); head.append(el("h2", null, "Spending"), el("span", "tag", "Rent included")); box.appendChild(head);
+    if (!ready) { box.appendChild(el("span", "pacesay", notReady())); return; }
+    const spent = total(rows), rent = budgets().Rent || 0;
+    const bud = Object.values(budgets()).reduce((a, b) => a + (b || 0), 0);
+    const y = now.getFullYear(), m = now.getMonth(), days = new Date(y, m + 1, 0).getDate(), day = now.getDate();
+    const num = el("span", "pacenum", money0(spent)); num.appendChild(el("small", null, bud ? " of " + money0(bud) : " spent")); box.appendChild(num);
+    if (bud) {
+      const gap = Math.round(spent - rent - (bud - rent) * day / days), over = spent - bud > 0.004;
+      box.appendChild(el("span", "pacesay" + (over ? " neg" : ""), over ? money0(spent - bud) + " over budget" : Math.abs(gap) < 1 ? "Right at an even pace" : money0(Math.abs(gap)) + (gap > 0 ? " ahead of an even pace" : " below an even pace")));
+    }
+    const byDay = Array(days + 1).fill(0);
+    rows.forEach((x) => { byDay[Math.min(day, Number(x.d.slice(8, 10)))] += x.a; });  // anything dated later this month counts today, so the line ends on the total
+    let run = 0; const pts = byDay.slice(0, day + 1).map((v, d) => [d, run += v]);
+    const W = 320, H = 120, P = 7, hi = Math.max(1, bud, ...pts.map((p) => p[1])), lo = Math.min(0, ...pts.map((p) => p[1]));
+    const X = (d) => P + d / days * (W - 2 * P), Y = (v) => H - P - (v - lo) / (hi - lo) * (H - 2 * P);
+    const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("aria-hidden", "true");
+    const mk = (tag, at, st) => { const e = document.createElementNS(NS, tag); Object.entries(at).forEach(([k, v]) => e.setAttribute(k, v)); Object.assign(e.style, st); svg.appendChild(e); };
+    mk("line", { x1: P, x2: W - P, y1: Y(0), y2: Y(0), "stroke-width": 1 }, { stroke: "var(--line)" });
+    if (bud) mk("line", { x1: X(0), y1: Y(rent), x2: X(days), y2: Y(bud), "stroke-width": 1.5, "stroke-dasharray": "4 4" }, { stroke: "var(--muted)" });
+    mk("path", { d: pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join(" "), fill: "none", "stroke-width": 2.5, "stroke-linecap": "round", "stroke-linejoin": "round" }, { stroke: "var(--chart)" });
+    mk("circle", { cx: X(day), cy: Y(run), r: 4.5, "stroke-width": 2 }, { fill: "var(--chart)", stroke: "var(--card)" });
+    box.appendChild(svg);
+    const ax = el("span", "axis"); ax.append(el("span", null, SHORT[m] + " 1"), el("span", null, SHORT[m] + " " + days)); box.appendChild(ax);
+    const lg = el("span", "legend"), key = (cls, t) => { const sp = el("span"); sp.append(el("i", cls), t); lg.appendChild(sp); };
+    key("ln", "Spent"); if (bud) key("ln dash", "Even pace to " + money0(bud)); box.appendChild(lg);
+  }
+  function renderNear(rows, ready) {
+    const box = $("nearCard"); box.textContent = "";
+    const head = el("span", "pacehead"); head.append(el("h2", null, "Close to or over budget"), el("span", "chev", "›")); box.appendChild(head);
+    if (!ready) { box.appendChild(el("span", "pacesay", notReady())); return; }
+    const sums = sumBy(rows);
+    const near = Object.entries(budgets()).filter(([c, b]) => b > 0 && c !== "Tithing").map(([c, b]) => ({ c, b, s: sums[c] || 0, over: (sums[c] || 0) - b }))
+      .filter((x) => (x.c === "Rent" ? x.over > 0.004 : x.s >= x.b * NEAR))
+      .sort((a, b) => (b.over > 0.004) - (a.over > 0.004) || (a.over > 0.004 ? b.over - a.over : b.s / b.b - a.s / a.b)).slice(0, 3);
+    if (!near.length) { box.appendChild(el("span", "pacesay", "Every category has room left.")); return; }
+    const list = el("span", "list");
+    near.forEach((x) => {
+      const over = x.over > 0.004, r = el("span", "near"), nm = el("b", null, x.c); nm.appendChild(el("small", null, money0(x.s) + " of " + money0(x.b)));
+      const bar = el("span", "bar" + (over ? " over" : "")), i = el("i"); i.style.width = Math.min(100, x.s / x.b * 100) + "%"; bar.appendChild(i);
+      r.append(nm, el("span", "st" + (over ? " neg" : ""), money0(Math.abs(x.over)) + (over ? " over" : " left")), bar); list.appendChild(r);
+    });
+    box.appendChild(list);
+  }
+  // income minus spending this month. Tithing is not spending anywhere in the app, so it is not taken off here either.
+  function renderNet(earned, spent, ready) {
+    const box = $("netCard"), net = earned - spent, loss = net < -0.004; box.textContent = "";
+    const head = el("span", "pacehead"); head.append(el("span", "eyebrow", !ready ? "Gain or loss this month" : loss ? "Total loss this month" : "Total gain this month"), el("span", "chev", "›")); box.appendChild(head);
+    if (!ready) { box.appendChild(el("span", "pacesay", notReady())); return; }
+    box.append(el("span", "v" + (loss ? " neg" : net > 0.004 ? " pos" : ""), (net > 0.004 ? "+" : "") + money0(net)), el("span", "pacesay", "Income minus spending, before tithing"));
+  }
+  function renderRecent() {
+    const box = $("recent"), list = []; box.textContent = "";
+    const add = () => [["spend", allExpenses()], ["income", allIncome()]].forEach(([v, rows]) => rows.forEach((x, i) => list.push(Object.assign({ v, y: year(), i: x.pending ? 1e6 - i : i }, x))));
+    add(); if (prevO && prevO.year !== year()) withYear(prevO, add);  // in early January the last five reach back into December
+    list.sort((a, b) => b.d.localeCompare(a.d) || b.i - a.i).slice(0, 5).forEach((x) => {
+      const inc = x.v === "income", r = el("button", "item tap"), t = el("span", "t"), nm = el("b", null, x.c); r.type = "button";
+      if (x.pending) nm.appendChild(el("span", "tag", "not in Excel yet"));
+      t.append(nm, el("small", null, [fmtDay(x.d), inc && x.desc, x.n].filter(Boolean).join(" · ")));
+      r.append(t, el("span", "num" + (inc ? " inc" : ""), (inc ? "+" : "") + money(x.a)));
+      r.onclick = () => openEntry(x, inc);
+      box.appendChild(r);
+    });
+    if (!overview) box.appendChild(el("div", "empty", loadFailed ? "Your entries show up once the app can reach GitHub." : "Loading your entries"));
+    else if (!list.length) box.appendChild(el("div", "empty", "Entries you add show up here."));
+  }
+  const openMonth = (v, k) => () => { sel[k] = new Date().getMonth(); if (query) $("spendClear").click(); show(v); };
+  $("gauge").onclick = openMonth("spend", "spend");
+  $("nearCard").onclick = () => { openMonth("spend", "spend")(); $("spendCats").closest("section").scrollIntoView({ block: "start" }); };
+  $("paceCard").onclick = openMonth("spend", "spend"); $("netCard").onclick = openMonth("income", "income");
   let seen = null;
   function renderQueue() {
     const prevSeen = seen; seen = prevSeen;
     $("qCount").textContent = pending.length;
+    $("queueHint").textContent = "";
     const box = $("queue"); box.textContent = "";
     if (!pending.length) { box.appendChild(el("div", "empty", "Nothing waiting. New entries show up here until they're added to your workbook.")); return; }
     pending.forEach((p) => {
@@ -837,7 +1110,7 @@ body.locked { padding-bottom: 40px; }
         if (confirmId !== p.id) { confirmId = p.id; renderQueue(); return; }
         confirmId = null;
         if (p.waiting) { setOutbox(outbox().filter((o) => o.id !== p.id)); pending = pending.filter((x) => x.id !== p.id); banner(navigator.onLine ? "" : "No signal. " + waitingNote()); renderAll(); return; }
-        try { await store.removeEntry(p); pending = pending.filter((x) => x.id !== p.id); renderAll(); } catch (e) { hint(e && e.auth ? e.message : "Couldn't remove that entry. Try again.", "err"); }
+        try { await store.removeEntry(p); pending = pending.filter((x) => x.id !== p.id); renderAll(); } catch (e) { $("queueHint").textContent = e && e.auth ? e.message : "Couldn't remove that entry. Try again."; }
       };
       r.append(t, a, del); box.appendChild(r);
     });
@@ -854,17 +1127,22 @@ body.locked { padding-bottom: 40px; }
     const note = (kind === "Income" ? $("noteB") : $("noteA")).value.trim();
     const entry = { kind, amount, category, date, notes: note, description: kind === "Income" ? ($("desc").value.trim() || "Paycheck") : "", createdAt: new Date().toISOString() };
     if (kind === "Expense" && category === "Tithing" && $("forMonth").value) entry.forMonth = $("forMonth").value;
-    $("save").disabled = true;
-    const id = store.newId();
+    $("save").disabled = true; $("undo").hidden = true;
+    const id = store.newId(), ed = editing;
     try {
       let saved, offline = false;
-      try { saved = await store.addEntry(entry, id); }
-      catch (e) {
+      if (ed) entry.createdAt = ed.createdAt || entry.createdAt;
+      try {
+        if (ed && syncing()) { const e = new Error(SYNC_MSG); e.gone = true; throw e; }
+        saved = ed ? await store.updateEntry(ed, entry) : await store.addEntry(entry, id);
+      } catch (e) {
+        if (ed) throw e;  // an edit is never kept on the phone, so nothing can end up in Excel twice
         if (e && e.auth) throw e;
         if (!isNetErr(e)) throw e;
         if (!setOutbox(outbox().concat([{ id, entry }]))) throw e;  // phone storage blocked, so fall back to the old error
         saved = Object.assign({}, entry, { id, waiting: true }); offline = true;
       }
+      if (ed) { pending = pending.map((x) => (x.id === ed.id ? saved : x)); $("save").disabled = false; closePanel(); renderAll(); return; }
       pending = [saved].concat(pending); renderAll();
       if (offline) { banner("No signal. " + waitingNote()); hint("No signal, so " + category + " " + money(amount) + " is saved on this phone. It sends by itself when you're back online.", "ok"); }
       else hint("Saved " + category + " " + money(amount) + (entry.forMonth ? " for " + fmtForMonth(entry.forMonth) : "") + ". It goes into Excel at the next sync.", "ok");
@@ -872,46 +1150,38 @@ body.locked { padding-bottom: 40px; }
       setTimeout(() => { sb.classList.remove("done"); sb.textContent = "Save entry"; }, 1400);
       $("amt").value = ""; $("noteA").value = ""; $("noteB").value = ""; $("desc").value = "";
       category = ""; renderChips(); renderCatLeft(); renderForMonth();
+      lastSaved = saved; $("undo").hidden = false;
     } catch (e) {
-      hint(e && e.auth ? e.message : "Couldn't save. Check your connection and try again.", "err");
+      if (panel !== "addPanel") openPanel("addPanel");
+      hint(e && (e.auth || e.gone) ? e.message : "Couldn't save. Check your connection and try again.", "err");
     } finally { $("save").disabled = false; }
   };
 
-  // ---------- BUDGET view
-  function renderBudget() {
-    monthPicker("m-budget", "budget");
-    const m = sel.budget, months = m < 0 ? lastMonthIdx() + 1 : 1;
-    const spent = sumBy(allExpenses().filter(inMonth(m)));
-    const bud = budgets();
-    const cats = Array.from(new Set([...((config && config.expenseCategories) || []), ...Object.keys(bud), ...Object.keys(spent)]));
-    const tbl = $("budgetTbl"); tbl.textContent = "";
-    const hr = el("tr"); ["Category", "Spent", "Budget", "Left"].forEach((h) => hr.appendChild(el("th", null, h))); tbl.appendChild(hr);
-    let tS = 0, tB = 0;
-    cats.forEach((c) => {
-      if (c === "Tithing") return;
-      const s = spent[c] || 0, b = (bud[c] || 0) * months;
-      if (!s && !b) return;
-      tS += s; tB += b;
-      const tr = el("tr");
-      tr.append(el("td", null, c), el("td", null, money0(s)), el("td", null, b ? money0(b) : "–"), b ? statusCell(b - s) : el("td", null, ""));
-      tbl.appendChild(tr);
-    });
-    const tr = el("tr", "total"); tr.append(el("td", null, "Total"), el("td", null, money0(tS)), el("td", null, money0(tB)), statusCell(tB - tS)); tbl.appendChild(tr);
-    if (spent.Tithing) { const tt = el("tr", "muted"); tt.append(el("td", null, "Tithing"), el("td", null, money0(spent.Tithing)), el("td", null, "–"), el("td", null, "")); tbl.appendChild(tt); }
-    const st = $("budgetStats"), over = tS > tB;
-    const when = m < 0 ? "in " + year() + (pastYear ? "" : " so far") : "in " + MONTHS[m];
-    leadStat(st, (over ? "Over budget " : "Left to spend ") + when, money0(Math.abs(tB - tS)), over ? "neg" : null,
-      [["spent", money0(tS)], ["budgeted", money0(tB)]]);
-    const bar = el("div", "bar" + (over ? " over" : "")); const fill = el("i"); fill.style.width = (tB ? Math.min(100, tS / tB * 100) : 0) + "%"; bar.appendChild(fill); st.appendChild(bar);
-    if (!config && !overview) { emptyState(tbl, loadFailed ? "Your budget shows up once the app can reach GitHub." : "Loading your budget"); }
-    $("budgetNote").textContent = m < 0 ? "Year view compares spending with " + months + " months of budget so far." : "Categories without a budget only show what you spent.";
-    if (spent.Tithing) $("budgetNote").textContent += " Tithing is shown below the total and is not counted in it.";
-  }
+  // Undo takes back the entry just saved, only while it is still waiting to go into Excel
+  let lastSaved = null;
+  $("undo").onclick = async () => {
+    const e0 = lastSaved; if (!e0) return;
+    $("undo").disabled = true;
+    try {
+      const p = pending.find((x) => x.id === e0.id);
+      if (!p) { hint("That one already went into Excel, so it can't be undone here.", "err"); }
+      else {
+        if (p.waiting) setOutbox(outbox().filter((o) => o.id !== p.id)); else await store.removeEntry(p);
+        pending = pending.filter((x) => x.id !== p.id);
+        if (p.waiting) banner(navigator.onLine ? "" : "No signal. " + waitingNote());
+        renderAll(); hint("Took back " + p.category + " " + money(p.amount) + ".");
+      }
+      lastSaved = null; $("undo").hidden = true;
+    } catch (e) { hint(e && e.auth ? e.message : "Couldn't undo that. Check your connection and try again.", "err"); }
+    finally { $("undo").disabled = false; }
+  };
 
-  // money left (or over) with words beside the color, never color alone
-  function statusCell(left) {
-    const over = left < -0.004, td = el("td", over ? "neg" : "pos"), sp = el("span", "st", money0(Math.abs(left)));
-    sp.appendChild(el("small", null, over ? "over" : "left")); td.appendChild(sp); return td;
+  // Excel sync runs at 12:07 and 6:07 on the phone's home clock. Changing an entry while it is being copied could put it in Excel
+  // twice, so edit and delete wait a few minutes around those times.
+  const SYNC_MSG = "Excel is picking up entries right now. Try again in about 15 minutes.";
+  function syncing() {
+    const t = new Date(), min = t.getHours() * 60 + t.getMinutes();
+    return [727, 1087].some((s) => min >= s - 2 && min < s + 15);
   }
 
   // ---------- SPENDING view
@@ -928,12 +1198,13 @@ body.locked { padding-bottom: 40px; }
       r.append(name, bar, el("span", "amt num", money0(v))); box.appendChild(r);
     });
   }
-  function txList(box, rows, isIncome, tagTithe) {
+  function txList(box, rows, isIncome, tagTithe, tap) {
     box.textContent = "";
     if (!rows.length) { box.appendChild(el("div", "empty", "Nothing here yet.")); return; }
     rows.slice().sort((a, b) => b.d.localeCompare(a.d)).forEach((x) => {
-      const r = el("div", "item"); r.style.gridTemplateColumns = "1fr auto"; const t = el("div", "t");
-      const b = el("b", null, x.c); if (x.pending) b.appendChild(el("span", "tag", "not synced")); if (tagTithe && !isIncome && isTithe(x)) b.appendChild(el("span", "tag", "not in total"));
+      const r = el(tap ? "button" : "div", tap ? "item tap" : "item"); r.style.gridTemplateColumns = "1fr auto"; const t = el("div", "t");
+      if (tap) { r.type = "button"; r.onclick = () => tap(x); }
+      const b = el("b", null, x.c); if (x.pending) b.appendChild(el("span", "tag", "not in Excel yet")); if (tagTithe && !isIncome && isTithe(x)) b.appendChild(el("span", "tag", "not in total"));
       const extra = [fmtDay(x.d)]; if (isIncome && x.desc) extra.push(x.desc); if (x.n) extra.push(x.n);
       t.append(b, el("small", null, extra.join(" · ")));
       r.append(t, el("span", "num" + (isIncome ? " inc" : ""), (isIncome ? "+" : "") + money(x.a))); box.appendChild(r);
@@ -961,25 +1232,189 @@ body.locked { padding-bottom: 40px; }
     const t = total(counted); const st = $("spendStats");
     const big = counted.reduce((a, x) => (x.a > a ? x.a : a), 0);
     const when = m < 0 ? "in " + year() : "in " + MONTHS[m];
-    leadStat(st, (query ? "Matches total " : "Spent ") + when, money0(t), null,
-      [[counted.length === 1 ? "purchase" : "purchases", String(counted.length)], ["largest", money0(big)]]);
+    // the budget for the month, or for the months so far when looking at a year
+    const months = m < 0 ? lastMonthIdx() + 1 : 1, budAll = Object.values(budgets()).reduce((a, b) => a + (b || 0), 0) * months, over = t > budAll, facts = [];
+    if (!query && budAll) facts.push([(over ? "over " : "left of ") + money0(budAll), money0(Math.abs(budAll - t))]);
+    facts.push([counted.length === 1 ? "purchase" : "purchases", String(counted.length)], ["largest", money0(big)]);
+    leadStat(st, (query ? "Matches total " : "Spent ") + when, money0(t), null, facts);
+    if (!query && budAll) {
+      if (over) st.querySelector(".subline b").className = "neg";
+      const bar = el("div", "bar" + (over ? " over" : "")), fill = el("i"); fill.style.width = Math.max(0, Math.min(100, t / budAll * 100)) + "%"; bar.appendChild(fill); st.appendChild(bar);
+    }
     let tn = $("spendTitheNote"); if (!tn) { tn = el("p", "note"); tn.id = "spendTitheNote"; st.after(tn); }
     tn.hidden = !tithe; tn.textContent = tithe ? "Tithing (" + money0(tithe) + ") is listed below but not counted in the total." : "";
-    hbars($("spendCats"), sumBy(rows), null, query ? null : { Tithing: "not in total" });
-    $("spendCount").textContent = rows.length; txList($("spendList"), rows, false, !query);
-    if (!rows.length && !query) {
+    $("catsTitle").textContent = query ? "By category" : "Categories and budget";
+    const bn = $("budgetNote"); bn.hidden = !!query || m >= 0 || !overview; bn.textContent = "Budgets here cover " + months + (months === 1 ? " month." : " months.");
+    if (query) hbars($("spendCats"), sumBy(rows)); else catList($("spendCats"), sumBy(rows), months);
+    $("spendCount").textContent = rows.length; txList($("spendList"), rows, false, !query, (x) => openEntry(x, false));
+    if (!rows.length && !query && !(overview && budAll)) {
       const msg = !overview ? (loadFailed ? "Your spending shows up once the app can reach GitHub." : "Loading your spending") : "No expenses " + when + " yet.";
-      const act = overview ? () => show("add") : null;
+      const act = overview ? () => openAdd("Expense") : null;
       emptyState($("spendCats"), msg, act ? "Add an expense" : null, act);
-      emptyState($("spendList"), overview ? "Expenses you add show up here." : "");
+      emptyState($("spendList"), "");
     }
+    if (!rows.length && !query && overview) emptyState($("spendList"), "No expenses " + when + " yet.", "Add an expense", () => openAdd("Expense"));
     if (!rows.length && query) {
       emptyState($("spendCats"), "No expenses match \u201c" + $("spendSearch").value.trim() + "\u201d.", "Clear search", () => $("spendClear").click());
       emptyState($("spendList"), "");
     }
   }
 
+  // every category with money spent or a budget, most spent first. Tithing sits at the end because it is not in the total.
+  function budgetRows(spent, months) {
+    const bud = budgets();
+    return Array.from(new Set([...((config && config.expenseCategories) || []), ...Object.keys(bud), ...Object.keys(spent)]))
+      .map((c) => ({ c, s: spent[c] || 0, b: c === "Tithing" ? 0 : (bud[c] || 0) * months })).filter((x) => x.s || x.b)
+      .sort((a, b) => (a.c === "Tithing") - (b.c === "Tithing") || b.s - a.s || b.b - a.b);
+  }
+  function catList(box, spent, months) {
+    box.textContent = "";
+    budgetRows(spent, months).forEach((x) => {
+      const r = el("button", "near"), nm = el("b", null, x.c), left = x.b - x.s, over = x.b && left < -0.004; r.type = "button";
+      const st = el("span", "st" + (over ? " neg" : ""), x.b ? money0(Math.abs(left)) + (over ? " over" : " left") : money0(x.s));
+      if (x.b) nm.appendChild(el("small", null, money0(x.s) + " of " + money0(x.b)));
+      if (x.c === "Tithing") nm.appendChild(el("span", "tag", "not in total")); else if (!x.b) nm.appendChild(el("small", null, "no budget"));
+      const ch = el("span", "chev", "›"); ch.setAttribute("aria-hidden", "true"); st.appendChild(ch); r.append(nm, st);
+      if (x.b) { const bar = el("span", "bar" + (over ? " over" : "")), i = el("i"); i.style.width = Math.max(0, Math.min(100, x.s / x.b * 100)) + "%"; bar.appendChild(i); r.appendChild(bar); }
+      r.onclick = () => openCat(x.c); box.appendChild(r);
+    });
+  }
+  // one category: this month against its budget, the last six months, and its entries
+  function openCat(c) {
+    const m = sel.spend, months = m < 0 ? lastMonthIdx() + 1 : 1, rows = allExpenses().filter(inMonth(m)).filter((x) => x.c === c), b = c === "Tithing" ? 0 : (budgets()[c] || 0), s = total(rows), left = b * months - s, over = b && left < -0.004;
+    openPanel("catPanel"); $("catTitle").textContent = c;
+    const box = $("catBody"); box.textContent = "";
+    const st = el("div", "summary"); box.appendChild(st);
+    leadStat(st, "Spent " + (m < 0 ? "in " + year() : "in " + MONTHS[m]), money0(s), null, b ? [[(over ? "over " : "left of ") + money0(b * months), money0(Math.abs(left))]] : null);
+    if (b) { if (over) st.querySelector(".subline b").className = "neg"; const bar = el("div", "bar" + (over ? " over" : "")), i = el("i"); i.style.width = Math.max(0, Math.min(100, s / (b * months) * 100)) + "%"; bar.appendChild(i); st.appendChild(bar); }
+    else st.appendChild(el("p", "note", c === "Tithing" ? "Tithing is not counted in your spending total." : "This category has no budget."));
+    // six months ending on the month shown, reaching into last year when that is loaded
+    const end = m < 0 ? lastMonthIdx() : m, six = [], before = prevO && prevO.year === year() - 1 ? prevO : null;
+    const sumFor = (k) => total(allExpenses().filter(inMonth(k)).filter((x) => x.c === c));
+    for (let i = 5; i >= 0; i--) { const k = end - i; if (k >= 0) six.push({ l: SHORT[k], v: sumFor(k), on: k === m }); else if (before) six.push({ l: SHORT[k + 12], v: withYear(before, () => sumFor(k + 12)) }); }
+    if (six.length > 1) {
+      box.appendChild(el("h3", null, "Last " + six.length + " months")); const w = el("div", "six"); box.appendChild(w); drawMonths(w, six, b, c);
+    }
+    box.appendChild(el("h3", null, "Entries")); const list = el("div", "list"); box.appendChild(list);
+    if (rows.length) txList(list, rows.map((x) => Object.assign({}, x, { c: x.n || x.c, n: "", src: x })), false, false, (x) => openEntry(x.src, false, () => openCat(c))); else list.appendChild(el("div", "empty", "Nothing here " + (m < 0 ? "in " + year() : "in " + MONTHS[m]) + "."));
+  }
+  function drawMonths(box, six, b, c) {
+    const W = box.clientWidth || 326, H = 104, T = 18, step = W / six.length, bw = Math.min(34, step - 14), hi = Math.max(1, b, ...six.map((x) => x.v)), Y = (v) => T + (1 - Math.max(0, v) / hi) * (H - T);
+    const svg = svgEl("svg", { viewBox: "0 0 " + W + " " + (H + 18), role: "img", "aria-label": c + " by month. " + six.map((x) => x.l + " " + money0(x.v)).join(", ") + (b ? ". Budget " + money0(b) : "") + "." });
+    six.forEach((x, i) => {
+      const mid = step * (i + 0.5), y = Y(x.v), h = H - y;
+      if (h > 0.3) svg.append(svgEl("rect", { x: (mid - bw / 2).toFixed(1), y: y.toFixed(1), width: bw.toFixed(1), height: h.toFixed(1), rx: 3, opacity: x.on || !six.some((z) => z.on) ? 1 : 0.55 }, { fill: "var(--chart)" }));
+      svg.append(svgEl("text", { x: mid.toFixed(1), y: H + 14, "text-anchor": "middle", class: x.on ? "on" : "" }, null, x.l));
+    });
+    svg.append(svgEl("line", { x1: 0, x2: W, y1: H, y2: H, "stroke-width": 1 }, { stroke: "var(--line)" }));
+    if (b) svg.append(svgEl("line", { x1: 0, x2: W, y1: Y(b), y2: Y(b), "stroke-width": 1.5, "stroke-dasharray": "4 4" }, { stroke: "var(--muted)" }));
+    six.forEach((x, i) => svg.append(svgEl("text", { x: (step * (i + 0.5)).toFixed(1), y: (Y(x.v) - 5).toFixed(1), "text-anchor": "middle", class: x.on ? "on" : "", "stroke-width": 4, "paint-order": "stroke" }, { stroke: "var(--card)" }, money0(x.v))));
+    box.appendChild(svg);
+    if (b) { const lg = el("div", "legend"), sp = el("span"); sp.append(el("i", "ln dash"), "Budget " + money0(b)); lg.appendChild(sp); box.appendChild(lg); }
+  }
+
+  // ---------- one entry. Edit and delete only while it is still waiting to go into Excel.
+  let deleted = null;
+  const entryHint = (msg, cls) => { const h = $("entryHint"); h.textContent = msg || ""; h.className = "hint" + (cls ? " " + cls : ""); };
+  $("entryDone").onclick = () => { const back = entryBack; if (back) back(); else closePanel(); };
+  function openEntry(x, isIncome, back) {
+    openPanel("entryPanel"); entryBack = back || null; deleted = null;
+    $("entryDone").textContent = back ? "Back" : "Done"; $("undoDelete").hidden = true; entryHint("");
+    $("entryTitle").textContent = x.c; const box = $("entryBody"); box.textContent = "";
+    const p = x.id && pending.find((q) => q.id === x.id), st = el("div", "summary"); box.appendChild(st);
+    leadStat(st, isIncome ? "Income" : "Expense", (isIncome ? "+" : "") + money(x.a), isIncome ? "pos" : null);
+    const dl = el("dl", "facts"), row = (k, v) => { if (!v) return; const d = el("div"); d.append(el("dt", null, k), el("dd", null, v)); dl.appendChild(d); };
+    row("Date", new Date(x.d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "long", day: "numeric", year: "numeric" }));
+    row("Description", isIncome && x.desc); row("Notes", x.n); row("For month", x.fm && fmtForMonth(x.fm));
+    row("Status", !p ? "In Excel" : p.waiting ? "Saved on this phone, waiting to send" : "Waiting to go into Excel"); box.appendChild(dl);
+    if (!p) { box.appendChild(el("p", "note", "To change this one, edit it in the workbook.")); return; }
+    const btns = el("div", "btns");
+    if (!p.waiting) { const e = el("button", "ghost", "Edit"); e.type = "button"; e.onclick = () => { const now = pending.find((q) => q.id === p.id); if (now) openEdit(now); else entryHint("That one already went into Excel, so change it in the workbook.", "err"); }; btns.appendChild(e); }
+    const d = el("button", "ghost off", "Delete"); d.type = "button"; d.onclick = () => deleteEntry(p.id, d); btns.appendChild(d); box.appendChild(btns);
+    if (p.waiting) box.appendChild(el("p", "note", "You can edit it once it has sent."));
+  }
+  async function deleteEntry(id, btn) {
+    const p = pending.find((q) => q.id === id);
+    if (!p) { entryHint("That one already went into Excel, so change it in the workbook.", "err"); return; }
+    if (!p.waiting && syncing()) { entryHint(SYNC_MSG, "err"); return; }
+    btn.disabled = true;
+    try {
+      if (p.waiting) { setOutbox(outbox().filter((o) => o.id !== id)); banner(navigator.onLine ? "" : "No signal. " + waitingNote()); } else await store.removeEntry(p);
+      pending = pending.filter((q) => q.id !== id); renderAll();
+      if (panel === "entryPanel") { deleted = p; $("entryBody").textContent = ""; $("undoDelete").hidden = false; entryHint("Deleted " + p.category + " " + money(p.amount) + "."); }
+    } catch (e) { btn.disabled = false; entryHint(e && e.auth ? e.message : "Couldn't delete that. Check your connection and try again.", "err"); }
+  }
+  $("undoDelete").onclick = async () => {
+    const p = deleted; if (!p) return;
+    const entry = Object.assign({}, p); ["id", "sha", "path", "waiting"].forEach((k) => delete entry[k]);
+    $("undoDelete").disabled = true;
+    try {
+      let back;
+      if (p.waiting) { if (!setOutbox(outbox().concat([{ id: p.id, entry }]))) throw new Error("storage"); back = p; } else back = await store.addEntry(entry, p.id);
+      pending = [back].concat(pending); deleted = null; $("undoDelete").hidden = true;
+      if (p.waiting) banner("No signal. " + waitingNote());
+      renderAll(); entryHint("Brought back " + p.category + " " + money(p.amount) + ".", "ok");
+    } catch (e) { entryHint(e && e.auth ? e.message : "Couldn't bring it back. Check your connection and try again.", "err"); }
+    finally { $("undoDelete").disabled = false; }
+  };
+
   // ---------- INCOME view
+  let cashFlow = false;  // which cash flow view is showing; not remembered on the phone
+  $("cfMonth").onclick = () => { cashFlow = false; renderIncome(); }; $("cfFlow").onclick = () => { cashFlow = true; renderIncome(); };
+  const svgEl = (tag, at, st, text) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); Object.entries(at).forEach(([k, v]) => e.setAttribute(k, v)); Object.assign(e.style, st || {}); if (text != null) e.textContent = text; return e; };
+  // income up in green, spending down in red, and a line for what was kept after spending and tithing
+  function renderBars(box, inc, out, tithe, m, last) {
+    const W = box.clientWidth || 326, H = 196, P = 6, step = W / 12, bw = Math.min(20, step - 7), wrap = el("div", "vs");
+    const net = inc.map((v, k) => v - out[k] - tithe[k]).slice(0, last + 1);
+    const up = Math.max(1, ...inc, ...out.map((v) => -v), ...net), dn = Math.max(0, ...out, ...inc.map((v) => -v), ...net.map((v) => -v)), Y = (v) => P + (up - v) / (up + dn) * (H - 2 * P);
+    const svg = svgEl("svg", { viewBox: "0 0 " + W + " " + (H + 20), "aria-hidden": "true" });
+    inc.forEach((v, k) => {
+      const x = step * k + (step - bw) / 2;
+      const bar = (val, c) => { const a = Y(Math.max(0, val)), h = Y(Math.min(0, val)) - a; if (h > 0.3) svg.append(svgEl("rect", { x: x.toFixed(1), y: a.toFixed(1), width: bw.toFixed(1), height: h.toFixed(1), rx: 2 }, { fill: c })); };
+      bar(v, "var(--good)"); bar(-out[k], "var(--bad)");
+    });
+    svg.append(svgEl("line", { x1: 0, x2: W, y1: Y(0), y2: Y(0), "stroke-width": 2 }, { stroke: "var(--card)" }));
+    const pt = net.map((v, k) => [step * (k + 0.5), Y(v)]), d = pt.map((q, i) => (i ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" ");
+    [["var(--card)", 6], ["var(--ink)", 2.5]].forEach(([c, w]) => svg.append(svgEl("path", { d, fill: "none", "stroke-width": w, "stroke-linejoin": "round", "stroke-linecap": "round" }, { stroke: c })));
+    pt.forEach((q) => svg.append(svgEl("circle", { cx: q[0].toFixed(1), cy: q[1].toFixed(1), r: 3.2, "stroke-width": 1.5 }, { fill: "var(--ink)", stroke: "var(--card)" })));
+    const hit = el("div", "hit");
+    inc.forEach((v, k) => {
+      const b = el("button", null, SHORT[k][0]); b.type = "button"; b.disabled = k > last; b.setAttribute("aria-pressed", k === m);
+      b.setAttribute("aria-label", MONTHS[k] + (k > last ? "" : ", income " + money0(v) + ", spending " + money0(out[k]) + ", kept " + money0(net[k])));
+      b.onclick = () => { sel.income = k === m ? -1 : k; renderIncome(); }; hit.appendChild(b);  // tap a month to open it, tap it again for the whole year
+    });
+    wrap.append(svg, hit); box.appendChild(wrap);
+    const lg = el("div", "legend"); [["", "Income"], ["o", "Spending"], ["k", "Kept after tithing"]].forEach(([c, t]) => { const sp = el("span"); sp.append(el("i", c), t); lg.appendChild(sp); }); box.appendChild(lg);
+  }
+  // where the money came from and where it went. The two sides always add up to the same total.
+  const KIND = { Rent: "rent", Groceries: "food", "Eating Out": "food", Snacks: "food", Golf: "fun", Date: "fun", Gift: "fun", Subscription: "fun", Gas: "go", Car: "go", Travel: "go" }, KINDS = ["rent", "food", "fun", "go", "other"];
+  function renderFlow(box, incRows, expRows) {
+    const pos = (o) => Object.entries(o).filter((x) => x[1] > 0.004).sort((a, b) => b[1] - a[1]), add = (l) => l.reduce((a, x) => a + x[1], 0);
+    const inS = sumBy(incRows), outS = sumBy(spending(expRows)), tithe = total(tithing(expRows));
+    const src = pos(inS), cats = pos(outS), back = -Object.values(outS).concat(tithe).filter((v) => v < 0).reduce((a, v) => a + v, 0), taken = -Object.values(inS).filter((v) => v < 0).reduce((a, v) => a + v, 0);
+    const rank = pos(sumBy(allIncome())).map((x) => x[0]);  // colors go by the biggest sources of the whole year, so they stay put from month to month
+    let L = src.slice(0, 4).map(([n, v]) => ({ n, v, c: rank[0] === n ? "in1" : rank[1] === n ? "in2" : "in3" })), R = cats.slice(0, 7).map(([n, v]) => ({ n, v, c: KIND[n] || "other" }));
+    const moreIn = add(src.slice(4)), moreOut = add(cats.slice(7)) + taken;
+    if (moreIn > 0) L.push({ n: "Other income", v: moreIn, c: "in3" });
+    if (back > 0.004) L.push({ n: "Paid back", v: back, c: "other" });
+    R.sort((a, b) => KINDS.indexOf(a.c) - KINDS.indexOf(b.c) || b.v - a.v);
+    if (moreOut > 0.004) R.push({ n: "All other", v: moreOut, c: "other" });
+    if (tithe > 0.004) R.push({ n: "Tithing", v: tithe, c: "tithe" });
+    const sum = (l) => l.reduce((a, x) => a + x.v, 0), gap = sum(L) - sum(R);
+    if (gap > 0.004) R.push({ n: "Kept", v: gap, c: "kept" }); else if (gap < -0.004) L.push({ n: "From savings", v: -gap, c: "other" });
+    const all = sum(R); if (!(all > 0)) { box.appendChild(el("div", "empty", "Nothing to show yet.")); return; }
+    const W = box.clientWidth || 326, B = 8, cx = Math.round(W * 0.43), k = 250 / all, slot = (x, min) => Math.max(x.v * k, min);
+    const hL = L.reduce((a, x) => a + slot(x, 32), 0) + (L.length - 1) * 8, hR = R.reduce((a, x) => a + slot(x, 18), 0) + (R.length - 1) * 8, H = Math.max(hL, hR, 250), top = (H - all * k) / 2;
+    const svg = svgEl("svg", { viewBox: "0 0 " + W + " " + Math.ceil(H), role: "img", "aria-label": "Money in. " + L.map((x) => x.n + " " + money0(x.v)).join(", ") + ". Money out. " + R.map((x) => x.n + " " + money0(x.v)).join(", ") + "." });
+    const words = [], col = (c) => ({ fill: "var(--" + c + ")" });
+    const band = (x0, a, x1, b, h, c) => { const q = (x0 + x1) / 2, f = (n) => n.toFixed(1); svg.append(svgEl("path", { d: "M" + x0 + " " + f(a) + "C" + q + " " + f(a) + " " + q + " " + f(b) + " " + x1 + " " + f(b) + "V" + f(b + h) + "C" + q + " " + f(b + h) + " " + q + " " + f(a + h) + " " + x0 + " " + f(a + h) + "Z", opacity: 0.26 }, col(c))); };
+    const node = (x, y, h, c) => svg.append(svgEl("rect", { x, y: y.toFixed(1), width: B, height: Math.max(h, 2).toFixed(1), rx: 2 }, col(c)));
+    let y = (H - hL) / 2, q = top;
+    L.forEach((x) => { const s = slot(x, 32), h = x.v * k, y0 = y + (s - h) / 2, mid = y + s / 2; band(B, y0, cx, q, h, x.c); node(0, y0, h, x.c); words.push(svgEl("text", { x: B + 6, y: (mid - 3).toFixed(1), class: "nm" }, null, x.n), svgEl("text", { x: B + 6, y: (mid + 12).toFixed(1), class: "am" }, null, money0(x.v))); y += s + 8; q += h; });
+    y = (H - hR) / 2; q = top;
+    R.forEach((x) => { const s = slot(x, 18), h = x.v * k, y0 = y + (s - h) / 2, t = svgEl("text", { x: W - B - 6, y: (y + s / 2 + 4).toFixed(1), "text-anchor": "end", class: "am" }); const n = svgEl("tspan", {}, { fontWeight: 600 }, x.n), a = svgEl("tspan", { dx: 5 }, null, money0(x.v)); t.append(n, a); band(cx + B, q, W - B, y0, h, x.c); node(W - B, y0, h, x.c); words.push(t); y += s + 8; q += h; });
+    node(cx, top, all * k, "kept"); svg.append(...words); box.appendChild(svg);
+  }
   function renderIncome() {
     monthPicker("m-income", "income");
     const all = allIncome(); const m = sel.income; const rows = all.filter(inMonth(m));
@@ -992,16 +1427,9 @@ body.locked { padding-bottom: 40px; }
     const exp = allExpenses();
     const spentBy = Array.from({ length: 12 }, (_, k) => total(spending(exp.filter(inMonth(k)))));
     const titheBy = Array.from({ length: 12 }, (_, k) => total(tithing(exp.filter(inMonth(k)))));
-    const cols = $("incCols"); cols.textContent = ""; const max = Math.max(1, ...byMonth, ...spentBy);
-    byMonth.forEach((v, k) => {
-      const g = el("div", "g" + (k === m ? " sel" : "") + (k > last ? " future" : "")); const pair = el("div", "pair");
-      const a = el("i", "in"), b = el("i", "out");
-      a.style.height = (v / max * 100) + "%"; b.style.height = (spentBy[k] / max * 100) + "%";
-      g.title = MONTHS[k] + " income " + money0(v) + ", spending " + money0(spentBy[k]);
-      pair.append(a, b); g.append(pair, el("span", null, SHORT[k][0]));
-      if (k <= last) g.onclick = () => { sel.income = k; renderIncome(); };
-      cols.appendChild(g);
-    });
+    const cols = $("incCols"); cols.textContent = "";
+    $("cfMonth").setAttribute("aria-pressed", !cashFlow); $("cfFlow").setAttribute("aria-pressed", cashFlow); $("cashSeg").classList.toggle("inc", cashFlow);
+    if (cashFlow) renderFlow(cols, rows, exp.filter(inMonth(m))); else renderBars(cols, byMonth, spentBy, titheBy, m, last);
     const inc = m < 0 ? byMonth.slice(0, last + 1).reduce((x, y) => x + y, 0) : byMonth[m];
     const out = m < 0 ? spentBy.slice(0, last + 1).reduce((x, y) => x + y, 0) : spentBy[m];
     const tithe = m < 0 ? titheBy.slice(0, last + 1).reduce((x, y) => x + y, 0) : titheBy[m];
@@ -1011,11 +1439,11 @@ body.locked { padding-bottom: 40px; }
     else vn.append(" and spent ", el("b", null, money0(out)));
     vn.append(net >= 0 ? ", keeping " : ", which is ", el("b", net >= 0 ? "pos" : "neg", money0(Math.abs(net))), net >= 0 ? "." : " more than you earned.");
     hbars($("incCats"), sumBy(rows));
-    $("incCount").textContent = rows.length; txList($("incList"), rows, true);
+    $("incCount").textContent = rows.length; txList($("incList"), rows, true, false, (x) => openEntry(x, true));
     if (!rows.length) {
       const when = m < 0 ? "in " + year() : "in " + MONTHS[m];
       const msg = !overview ? (loadFailed ? "Your income shows up once the app can reach GitHub." : "Loading your income") : "No income " + when + " yet.";
-      const act = overview ? () => { setKind("Income"); show("add"); } : null;
+      const act = overview ? () => openAdd("Income") : null;
       emptyState($("incCats"), msg, act ? "Add income" : null, act);
       emptyState($("incList"), overview ? "Paychecks and other income you add show up here." : "");
     }
@@ -1031,7 +1459,7 @@ body.locked { padding-bottom: 40px; }
     let failed = false;
     try { tithePaid = await store.toggleTithing(key, !!next[key]); }
     catch (e) { tithePaid = prev; failed = e && e.auth ? e.message : "Couldn't save that checkbox. Check your connection and try again."; }
-    finally { titheSaving = false; renderAll(); if (failed) $("titheNote").textContent = failed; }
+    finally { titheSaving = false; renderAll(); if (failed) titheFailed(failed); }
   }
   // From December 2026 on, every income gets its own Paid box. Its key is date|category|amount, which stays the
   // same after the entry syncs into the workbook (two identical ones on a day get #2, #3).
@@ -1078,7 +1506,32 @@ body.locked { padding-bottom: 40px; }
     let failed = false;
     try { tithePaid = await store.toggleTithing(partKey, !!next[partKey], { [monthKey]: allPaid }); }
     catch (e) { tithePaid = prev; failed = e && e.auth ? e.message : "Couldn't save that checkbox. Check your connection and try again."; }
-    finally { titheSaving = false; renderAll(); if (failed) $("titheNote").textContent = failed; }
+    finally { titheSaving = false; renderAll(); if (failed) titheFailed(failed); }
+  }
+  function titheFailed(msg) { $("titheNote").textContent = msg; const h = $("titheHint"); h.textContent = msg; h.hidden = false; }
+  // everything not checked off in the year overview points at. Same amounts and same keys as the full table.
+  function titheItems(old) {
+    const skip = new Set((overview && overview.notTithed) || ["Venmo", "Squeeze", "Robinhood"]), out = [];
+    for (let k = 0; k <= lastMonthIdx(); k++) {
+      const key = year() + "-" + pad(k + 1), parts = titheParts(key), partKeys = parts.map((x) => x.key);
+      if (parts.length) parts.forEach((x) => out.push({ key: x.key, name: x.c, sub: fmtDay(x.d) + (old ? ", " + year() : "") + " · " + money0(x.a) + " income", owed: x.owed, tap: () => togglePart(key, x.key, partKeys) }));
+      else { const ti = total(allIncome().filter(inMonth(k)).filter((x) => !skip.has(x.c))); out.push({ key, name: MONTHS[k] + (old ? " " + year() : ""), sub: money0(ti) + " income", owed: Math.round(ti * 10) / 100, tap: () => togglePaid(key) }); }
+    }
+    return out.filter((x) => x.owed > 0.004 && (!tithePaid[x.key] || justPaid.has(x.key)));
+  }
+  function renderTitheCard() {
+    const box = $("titheDue"), tag = $("titheTag"); box.textContent = ""; tag.textContent = ""; tag.hidden = true; $("titheHint").hidden = true; $("titheAll").hidden = !overview;
+    if (!overview) { box.appendChild(el("div", "empty", loadFailed ? "Your tithing shows up once the app can reach GitHub." : "Loading your tithing")); return; }
+    const before = !pastYear && prevO && prevO.year !== overview.year ? prevO : null;
+    const left = titheLeft() + (before ? withYear(before, titheLeft) : 0), items = (before ? withYear(before, () => titheItems(true)) : []).concat(titheItems(false));
+    const n = el("div", "pacenum", money0(Math.max(0, left))); n.appendChild(el("small", null, left > 0.005 ? " still to pay" : " to pay, all caught up")); box.appendChild(n);
+    tag.hidden = !pastYear && !(left > 0.005); tag.textContent = pastYear ? String(pastYear) : "All unpaid";
+    items.slice(0, 8).forEach((x) => {
+      const on = !!tithePaid[x.key], r = el("div", "due" + (on ? " paid" : "")), t = el("div"); t.append(el("b", null, x.name), el("small", null, x.sub));
+      const c = checkBox(x.name + " " + x.sub + " tithing paid", on, () => { if (!titheSaving) justPaid.add(x.key); x.tap(); }).firstChild;
+      r.append(t, el("span", "num", money(x.owed)), c); box.appendChild(r);
+    });
+    if (items.length > 8) box.appendChild(el("p", "note", (items.length - 8) + " more under every month."));
   }
   function checkBox(label, on, onTap) {
     const box = el("button", "check"); box.type = "button";
@@ -1091,7 +1544,7 @@ body.locked { padding-bottom: 40px; }
   function renderTithe() {
     const old = $("titheOld"), oldLeft = !pastYear && prevO && prevO !== overview ? withYear(prevO, titheLeft) : 0;
     old.hidden = !(oldLeft > 0.5); old.textContent = "";
-    if (!old.hidden) { const y = prevO.year, b = el("button", "textbtn", "Open " + y); b.type = "button"; b.onclick = async () => { await openYear(y); if (pastYear) show("tithe"); }; old.append(el("span", null, y + " still has " + money0(oldLeft) + " to pay."), b); }
+    if (!old.hidden) { const y = prevO.year, b = el("button", "textbtn", "Open " + y); b.type = "button"; b.onclick = async () => { closePanel(true); await openYear(y); if (pastYear) { show("income"); openPanel("tithePanel"); } }; old.append(el("span", null, y + " still has " + money0(oldLeft) + " to pay."), b); }
     const skip = new Set((overview && overview.notTithed) || ["Venmo", "Squeeze", "Robinhood"]);
     const inc = allIncome(), last = lastMonthIdx(), y = year();
     // a payment made in January can be for December, so payments are looked up across the loaded years
@@ -1214,21 +1667,28 @@ body.locked { padding-bottom: 40px; }
     finally { savingSaving = false; }
   }
   function field(label, id, ph, val) { const l = el("label", "f"); l.append(label); const i = el("input"); i.id = id; i.inputMode = "decimal"; i.autocomplete = "off"; i.placeholder = ph; if (val != null) i.value = val; l.appendChild(i); return l; }
+  // the day shares were really bought. The app matches money put in to share updates by date to tell purchases from dividends.
+  function dateField() { const l = el("label", "f"); l.append("Date"); const i = el("input"); i.type = "date"; i.id = "inWhen"; i.value = i.max = todayISO(); l.appendChild(i); return l; }
+  function pickedDate(after) {
+    const d = $("inWhen").value || todayISO();
+    if (d > todayISO()) { saveHint("Pick today or an earlier day.", "err"); return null; }
+    if (after && d < after) { saveHint("Your last share update was " + fmtDay(after) + ". Pick that day or a later one.", "err"); return null; }
+    return d;
+  }
   function renderSaveForm() {
     const f = $("saveForm"); f.textContent = "";
-    if (!saveMode) { f.hidden = true; return; }
-    f.hidden = false;
+    if (!saveMode) return;
     const sv = savings || {}, h = sv.hysa || {}, r = sv.roth || {};
     const done = async (fn, msg, okMsg) => {
       const b = $("saveGo"); b.disabled = true; saveHint("Saving…");
-      try { await fn(); renderSave(); saveHint(okMsg, "ok"); }
+      try { await fn(); if (panel === "savePanel") closePanel(true); renderSave(); const n = $("savedNote"); n.textContent = okMsg; n.hidden = false; window.scrollTo(0, 0); }
       catch (e) { saveHint(e && e.auth ? e.message : (e && e.mine) ? e.message : "Couldn't save. Check your connection and try again.", "err"); }
       finally { const b2 = $("saveGo"); if (b2) b2.disabled = false; }
     };
     const mine = (m) => { const e = new Error(m); e.mine = true; return e; };
     if (saveMode === "setup" || saveMode === "update") {
       const setup = saveMode === "setup";
-      f.appendChild(el("h2", null, setup ? "Add your balances" : "Update savings balance"));
+      $("saveTitle").textContent = setup ? "Add your balances" : "Update savings balance";
       f.appendChild(el("p", "note", setup ? "Type what your bank and Vanguard apps show right now. Your Roth updates itself from the VTSAX price after this." : "Type what your bank app shows right now."));
       const r2 = el("div", "row2"); r2.append(field("High yield savings", "inH", "0.00"), setup ? field("Savings APY %", "inA", "4.00") : el("span")); f.appendChild(r2);
       if (setup) {
@@ -1256,14 +1716,15 @@ body.locked { padding-bottom: 40px; }
       f.append(go);
     } else if (saveMode === "shares") {
       const r = (savings || {}).roth || {}, last = lastOf(r.shares);
-      f.appendChild(el("h2", null, "Update VTSAX shares"));
-      f.appendChild(el("p", "note", "Use the total share count Vanguard shows. Only fill in the second box if you just bought shares, with the new money from that purchase, so it isn't counted as dividends. Leave it blank after a dividend."));
-      const r2 = el("div", "row2"); r2.append(field("Total shares now", "inS", last ? String(last.n) : "0.000"), field("New money this purchase", "inC", "Leave blank if none")); f.appendChild(r2);
+      $("saveTitle").textContent = "Update VTSAX shares";
+      f.appendChild(el("p", "note", "Use the total share count Vanguard shows. Only fill in the second box if you just bought shares, with the new money from that purchase, so it isn't counted as dividends. Leave it blank after a dividend. For a purchase, use the day the shares were bought, not the day the money posted."));
+      const r2 = el("div", "row2"); r2.append(field("Total shares now", "inS", last ? String(last.n) : "0.000"), field("New money this purchase", "inC", "Leave blank if none")); f.append(r2, dateField());
       const go = el("button", "save", "Save shares"); go.id = "saveGo"; go.type = "button";
       go.onclick = () => {
         const sh = numIn3("inS"), c = numIn("inC");
         if (sh == null || sh < 0) { saveHint("Type your total VTSAX shares.", "err"); return; }
-        const d = todayISO(), first = !(r.shares || []).length;
+        const d = pickedDate(last && last.d); if (!d) return;
+        const first = !(r.shares || []).length;
         done(() => saveSavings((cur) => {
           cur.roth.shares = (cur.roth.shares || []).filter((x) => x.d !== d).concat([{ d, n: sh }]).sort((a, b) => a.d.localeCompare(b.d));
           if (c) cur.roth.contributions = (cur.roth.contributions || []).concat([{ d, a: c }]);
@@ -1272,13 +1733,13 @@ body.locked { padding-bottom: 40px; }
       };
       f.append(go);
     } else if (saveMode === "apy") {
-      f.appendChild(el("h2", null, "Change APY"));
+      $("saveTitle").textContent = "Change APY";
       f.appendChild(field("Savings APY %", "inA", "4.00", h.apy != null ? h.apy : null));
       const go = el("button", "save", "Save APY"); go.id = "saveGo"; go.type = "button";
       go.onclick = () => { const apy = numIn("inA"); if (apy == null || apy < 0 || apy > 20) { saveHint("Type a rate like 4.00.", "err"); return; } done(() => saveSavings((cur) => { cur.hysa.apy = apy; return cur; }, "Update savings APY"), null, "APY saved."); };
       f.append(go);
     } else if (saveMode === "interest") {
-      f.appendChild(el("h2", null, "Interest posted"));
+      $("saveTitle").textContent = "Interest posted";
       f.appendChild(el("p", "note", "Enter the interest your bank paid for a month. It replaces the estimate."));
       const now = new Date(); const l = el("label", "f"); l.append("Month"); const sel = el("select"); sel.id = "inM";
       for (let m = now.getMonth(); m >= 0; m--) { const o = el("option", null, MONTHS[m]); o.value = now.getFullYear() + "-" + pad(m + 1); sel.appendChild(o); }
@@ -1289,7 +1750,7 @@ body.locked { padding-bottom: 40px; }
       go.onclick = () => { const a = numIn("inI"), mk = $("inM").value; if (a == null || a < 0) { saveHint("Type the interest amount.", "err"); return; } done(() => saveSavings((cur) => { cur.hysa.interest = Object.assign({}, cur.hysa.interest || {}, { [mk]: a }); return cur; }, "Record savings interest"), null, "Interest saved."); };
       f.append(go);
     } else if (saveMode === "deposit") {
-      f.appendChild(el("h2", null, "Deposit or withdrawal"));
+      $("saveTitle").textContent = "Deposit or withdrawal";
       f.appendChild(el("p", "note", "Record money you move in or out so it isn't counted as interest. Your balance is adjusted by the same amount until your next update."));
       const l = el("label", "f"); l.append("Type"); const sel = el("select"); sel.id = "inT";
       [["in", "Deposit"], ["out", "Withdrawal"]].forEach(([v, t]) => { const o = el("option", null, t); o.value = v; sel.appendChild(o); });
@@ -1310,17 +1771,17 @@ body.locked { padding-bottom: 40px; }
       };
       f.append(go);
     } else if (saveMode === "contrib") {
-      f.appendChild(el("h2", null, "Add Roth contribution"));
-      f.appendChild(field("Amount put in", "inC", "0.00"));
+      $("saveTitle").textContent = "Add Roth contribution";
+      f.appendChild(el("p", "note", "Use the day the shares were bought, not the day the money posted."));
+      const r2 = el("div", "row2"); r2.append(field("Amount put in", "inC", "0.00"), dateField()); f.appendChild(r2);
       const go = el("button", "save", "Save contribution"); go.id = "saveGo"; go.type = "button";
-      go.onclick = () => { const a = numIn("inC"); if (!a || a <= 0) { saveHint("Type an amount above zero.", "err"); return; } done(() => saveSavings((cur) => { cur.roth.contributions = (cur.roth.contributions || []).concat([{ d: todayISO(), a }]); return cur; }, "Add Roth contribution"), null, "Contribution saved."); };
+      go.onclick = () => { const a = numIn("inC"); if (!a || a <= 0) { saveHint("Type an amount above zero.", "err"); return; } const d = pickedDate(); if (!d) return; done(() => saveSavings((cur) => { cur.roth.contributions = (cur.roth.contributions || []).concat([{ d, a }]); return cur; }, "Add Roth contribution"), null, "Contribution saved."); };
       f.append(go);
     }
-    const row = el("div", "btns"); const cancel = el("button", "ghost", "Cancel"); cancel.type = "button"; cancel.onclick = () => { saveMode = null; renderSave(); }; row.appendChild(cancel);
-    if (saveMode !== "setup" || savings) f.appendChild(row);
     const hint = el("div", "hint"); hint.id = "saveHint"; hint.setAttribute("role", "status"); f.appendChild(hint);
     const first = f.querySelector("input"); if (first) setTimeout(() => first.focus(), 30);
   }
+  function openSave(mode) { if (!store.ready() || !savingsLoaded) return; saveMode = savings ? mode : "setup"; $("savedNote").hidden = true; openPanel("savePanel"); renderSaveForm(); }
   function lineChart(series) {
     const pts = series.flatMap((s) => s.data.map((p) => p.d));
     if (new Set(pts).size < 2) return null;
@@ -1340,23 +1801,31 @@ body.locked { padding-bottom: 40px; }
   function renderSave() {
     const st = $("saveStats"), cards = $("saveCards"), note = $("saveNote");
     st.textContent = ""; cards.textContent = ""; note.textContent = "";
-    if (!savingsLoaded) { emptyState(cards, loadFailed ? "Your savings show up once the app can reach GitHub." : "Loading your savings"); renderSaveForm(); return; }
+    if (!savingsLoaded) { emptyState(cards, loadFailed ? "Your savings show up once the app can reach GitHub." : "Loading your savings"); return; }
     const sv = savings;
     if (!sv) {
-      if (!saveMode) saveMode = "setup";
-      renderSaveForm();
+      emptyState(cards, "No balances yet.", "Add your balances", () => openSave("setup"));
       note.textContent = "Balances stay in your private repo and are never shown in notifications.";
       return;
     }
-    renderSaveForm();
     const h = sv.hysa || {}, r = sv.roth || {};
     const hb = lastOf(h.balances), rv = rothNow(r);
     const total = (hb ? hb.v : 0) + (rv ? rv.v : 0);
     leadStat(st, "Total saved", money0(total), null, [["savings", hb ? money0(hb.v) : "$0"], ["Roth IRA", rv ? money0(rv.v) : "$0"]]);
 
-    // update button
-    const upd = el("button", "save", "Update savings balance"); upd.type = "button"; upd.onclick = () => { saveMode = "update"; renderSave(); window.scrollTo(0, 0); };
-    if (!saveMode) cards.appendChild(upd);
+    // history
+    const c3 = el("section", "card chart"); cards.appendChild(c3);
+    c3.appendChild(el("div", "head")).appendChild(el("h2", null, "Over time"));
+    const hs = h.balances || [], rs = rothSeries(r);
+    const svg = lineChart([{ data: hs, color: "var(--chart)" }, { data: rs, color: "var(--chart-2)" }]);
+    if (svg) {
+      c3.appendChild(svg);
+      const ds = hs.concat(rs).map((p) => p.d).sort(); const ax = el("div", "axis"); ax.append(el("span", null, fmtDay(ds[0])), el("span", null, fmtDay(ds[ds.length - 1]))); c3.appendChild(ax);
+      const lg = el("div", "legend");
+      const item = (cls, name, v) => { const sp = el("span"); sp.append(el("i", cls), name); if (v != null) sp.appendChild(el("b", null, money0(v))); return sp; };
+      lg.append(item("lg-h", "Savings", hb ? hb.v : null), item("lg-r", "Roth IRA", rv ? rv.v : null)); c3.appendChild(lg);
+    }
+    else c3.appendChild(el("div", "empty", "Your chart fills in as prices and balances come in."));
 
     // high yield savings
     const est = hysaEstimate(sv);
@@ -1367,8 +1836,8 @@ body.locked { padding-bottom: 40px; }
     const tot = hysaTotals(sv), rowY = el("div", "row");
     rowY.append(el("span", null, "Total interest earned"), el("span", tot ? "pos" : null, tot ? money(tot.interest) : "Not set yet")); c1.appendChild(rowY);
     const b1 = el("div", "btns");
-    const bi = el("button", "ghost", "Deposit or withdrawal"); bi.type = "button"; bi.onclick = () => { saveMode = "deposit"; renderSave(); window.scrollTo(0, 0); };
-    const ba = el("button", "ghost", "Change APY"); ba.type = "button"; ba.onclick = () => { saveMode = "apy"; renderSave(); window.scrollTo(0, 0); };
+    const bi = el("button", "ghost", "Deposit or withdrawal"); bi.type = "button"; bi.onclick = () => openSave("deposit");
+    const ba = el("button", "ghost", "Change APY"); ba.type = "button"; ba.onclick = () => openSave("apy");
     b1.append(bi, ba); c1.appendChild(b1);
 
     // roth
@@ -1397,23 +1866,9 @@ body.locked { padding-bottom: 40px; }
     const rowP = el("div", "row"); rowP.append(el("span", null, "Put in this year"), el("span", null, money0(put) + (lim ? " of " + money0(lim) : ""))); c2.appendChild(rowP);
     if (lim) { const bar = el("div", "bar"); const i = el("i"); i.style.width = Math.min(100, put / lim * 100) + "%"; bar.appendChild(i); c2.appendChild(bar); }
     const b2 = el("div", "btns");
-    const bs = el("button", (r.shares || []).length ? "ghost" : "save", (r.shares || []).length ? "Update shares" : "Enter VTSAX shares"); bs.type = "button"; bs.onclick = () => { saveMode = "shares"; renderSave(); window.scrollTo(0, 0); };
-    const bc = el("button", "ghost", "Add contribution"); bc.type = "button"; bc.onclick = () => { saveMode = "contrib"; renderSave(); window.scrollTo(0, 0); };
+    const bs = el("button", (r.shares || []).length ? "ghost" : "save", (r.shares || []).length ? "Update shares" : "Enter VTSAX shares"); bs.type = "button"; bs.onclick = () => openSave("shares");
+    const bc = el("button", "ghost", "Add contribution"); bc.type = "button"; bc.onclick = () => openSave("contrib");
     b2.append(bs, bc); c2.appendChild(b2);
-
-    // history
-    const c3 = el("section", "card chart"); cards.appendChild(c3);
-    c3.appendChild(el("div", "head")).appendChild(el("h2", null, "Over time"));
-    const hs = h.balances || [], rs = rothSeries(r);
-    const svg = lineChart([{ data: hs, color: "var(--chart)" }, { data: rs, color: "var(--chart-2)" }]);
-    if (svg) {
-      c3.appendChild(svg);
-      const ds = hs.concat(rs).map((p) => p.d).sort(); const ax = el("div", "axis"); ax.append(el("span", null, fmtDay(ds[0])), el("span", null, fmtDay(ds[ds.length - 1]))); c3.appendChild(ax);
-      const lg = el("div", "legend");
-      const item = (cls, name, v) => { const sp = el("span"); sp.append(el("i", cls), name); if (v != null) sp.appendChild(el("b", null, money0(v))); return sp; };
-      lg.append(item("lg-h", "Savings", hb ? hb.v : null), item("lg-r", "Roth IRA", rv ? rv.v : null)); c3.appendChild(lg);
-    }
-    else c3.appendChild(el("div", "empty", "Your chart fills in as prices and balances come in."));
 
     note.textContent = "This month\u2019s interest is estimated daily from your balance and APY. Total interest is your balance minus what you\u2019ve deposited. Your Roth value is your VTSAX shares times the latest closing price from Tiingo. Balances stay in your private repo and never appear in notifications.";
   }
@@ -1427,11 +1882,10 @@ body.locked { padding-bottom: 40px; }
     id = safeReportId(id);
     if (!store.ready()) return;
     if (id) openId = id;
+    closePanel(true); $("v-reports").dataset.focus = id ? "past" : focus || "past";
     sheetOpen = true; $("v-reports").hidden = false; document.body.classList.add("sheet-open");
     renderReports();
     const sh = $("v-reports"); sh.scrollTop = 0;
-    if (focus === "years") setTimeout(() => $("yearsCard").scrollIntoView({ block: "start" }), 50);
-    if (focus === "past") setTimeout(() => $("pastCard").scrollIntoView({ block: "start" }), 50);
   }
   function closeSheet() {
     sheetOpen = false; openId = null; $("v-reports").hidden = true; document.body.classList.remove("sheet-open");
@@ -1441,7 +1895,7 @@ body.locked { padding-bottom: 40px; }
   $("openNotif").onclick = () => openSheet(null, "notif");
   $("openPast").onclick = () => openSheet(null, "past");
   $("openYears").onclick = () => openSheet(null, "years");
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && sheetOpen) closeSheet(); });
+  document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (panel) closePanel(); else if (sheetOpen) closeSheet(); });
   const repKey = (p) => { const n = p.split("/").pop().replace(".json", ""); const y = n.match(/^year-(\d{4})$/); return y ? (Number(y[1]) + 1) + "-01-01~" : n.replace(/^week-/, ""); };
   async function loadReports() {
     if (!store.ready() || reportsLoading) return;
@@ -1497,7 +1951,7 @@ body.locked { padding-bottom: 40px; }
     }
   }
   function renderReports() {
-    $("sheetTitle").textContent = openId ? "Report" : "Reports";
+    $("sheetTitle").textContent = openId ? "Report" : { notif: "Notifications", years: "Past years" }[$("v-reports").dataset.focus] || "Past reports";
     renderNotif(); renderYears();
     if (!reportsLoaded) loadReports();
     $("repCount").textContent = reports.length;
@@ -1593,8 +2047,9 @@ body.locked { padding-bottom: 40px; }
   if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.open) { try { location.href = e.data.open; } catch (x) {} route(); } });
 
   function renderAll() {
-    renderChips();
-    if (view === "add") renderAdd(); else if (view === "budget") renderBudget(); else if (view === "spend") renderSpend(); else if (view === "income") renderIncome(); else if (view === "save") renderSave(); else renderTithe();
+    renderChips(); renderCatLeft(); renderQueue();
+    if (view === "home") renderHome(); else if (view === "spend") renderSpend(); else if (view === "income") renderIncome(); else renderSave();
+    if (view === "income") { renderTitheCard(); renderTithe(); }
     if (sheetOpen) renderReports();
     const at = (overview && overview.syncedAt) || (config && config.syncedAt);
     $("syncedAt").textContent = at ? "Workbook numbers as of " + new Date(at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
@@ -1611,7 +2066,9 @@ body.locked { padding-bottom: 40px; }
       return;
     }
     if (sheetOpen) closeSheet();
-    show(["add", "budget", "spend", "income", "tithe", "save"].includes(v) ? v : "add");
+    show(v === "budget" ? "spend" : v === "tithe" ? "income" : (["home", "spend", "income", "save"].includes(v) ? v : "home"));  // budget lives inside Spending now, and tithing inside Income
+    if (v === "tithe" && store.ready()) openPanel("tithePanel");
+    if (v === "add") openAdd("Expense");  // old #add links open Home with the Add panel up
   }
   route();
   window.addEventListener("hashchange", route);
@@ -1623,10 +2080,10 @@ body.locked { padding-bottom: 40px; }
     if (retry) { const t = el("button", null, "Try again"); t.type = "button"; t.onclick = () => refresh(); b.appendChild(t); }
   }
   function lock(msg) {
-    document.body.classList.add("locked"); $("setup").hidden = false; $("forget").hidden = true; $("footLinks").hidden = true; if (sheetOpen) closeSheet();
+    document.body.classList.add("locked"); $("setup").hidden = false; $("forget").hidden = true; $("gear").hidden = true; closePanel(true); if (sheetOpen) closeSheet();
     const h = $("setupHint"); h.textContent = msg || ""; h.className = "hint" + (msg ? " err" : "");
   }
-  function unlock() { document.body.classList.remove("locked"); $("setup").hidden = true; $("forget").hidden = false; $("footLinks").hidden = false; }
+  function unlock() { document.body.classList.remove("locked"); $("setup").hidden = true; $("forget").hidden = false; $("gear").hidden = false; }
   $("connect").onclick = async () => {
     const t = $("tokenIn").value.trim();
     const h = $("setupHint");
@@ -1634,7 +2091,7 @@ body.locked { padding-bottom: 40px; }
     $("connect").disabled = true; h.textContent = "Checking…"; h.className = "hint";
     try {
       await store.connect(t);
-      $("tokenIn").value = ""; unlock(); show("add"); refresh();
+      $("tokenIn").value = ""; unlock(); show("home"); refresh();
     } catch (e) {
       h.textContent = e && e.message ? e.message : "Couldn't connect. Check your connection and try again."; h.className = "hint err";
     } finally { $("connect").disabled = false; }
@@ -1663,10 +2120,10 @@ body.locked { padding-bottom: 40px; }
       loadFailed = false;
       banner(outbox().length ? "Couldn't send everything yet. " + waitingNote() : ""); renderAll();
       if (reportsLoaded || sheetOpen) loadReports();
-      fixTitheMonths().then(() => { if (view === "tithe") renderTithe(); });
+      fixTitheMonths().then(() => { if (view === "income") renderAll(); });
     } catch (err) {
       if (err && err.auth) { store.forget(); lock(err.message); }
-      else { loadFailed = true; if (!pending.some((p) => p.waiting)) pending = withOutbox(pending); banner("Can't reach GitHub right now. " + (outbox().length ? waitingNote() : "Showing what was last loaded."), true); renderAll(); }
+      else { loadFailed = true; if (!pending.some((p) => p.waiting)) pending = withOutbox(pending); banner("Can't reach GitHub right now. " + (outbox().length ? waitingNote() : overview ? "Showing what was last loaded." : ""), true); renderAll(); }
     } finally { loading = false; }
   }
   if (store.ready()) { unlock(); refresh(); } else lock();
