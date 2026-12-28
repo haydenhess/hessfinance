@@ -170,6 +170,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .cat .amt.neg { color: var(--bad); }
 .foot { font-size: var(--t-label); color: var(--muted); text-align: center; }
 .banner { background: var(--bad-bg); color: var(--bad); padding: 12px 14px; border-radius: var(--r-card); font-size: var(--t-body); display: flex; gap: var(--s3); align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+.yearbar { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); background: var(--chip); border-radius: var(--r-ctl); padding: var(--s2) var(--s3); }
+.yearbar b { font-weight: 600; }
 .banner button { border: 0; background: none; color: var(--bad); font: 600 var(--t-body) var(--f-body); text-decoration: underline; text-underline-offset: 3px; padding: 0; cursor: pointer; }
 button:active { opacity: .8; }
 .check[aria-checked="true"] svg { animation: tick .35s var(--ease); }
@@ -344,6 +346,7 @@ body.locked { padding-bottom: 40px; }
   </header>
 
   <div class="banner" id="offline" hidden></div>
+  <div class="yearbar" id="yearBar" hidden><b id="yearBarText"></b><button class="textbtn" id="yearBack" type="button"></button></div>
 
   <!-- CONNECT (shown until this phone has a key) -->
   <section class="card setup" id="setup" hidden>
@@ -430,6 +433,7 @@ body.locked { padding-bottom: 40px; }
   <!-- TITHING -->
   <div class="view" id="v-tithe" hidden>
     <div class="summary" id="titheStats"></div>
+    <div class="yearbar" id="titheOld" hidden></div>
     <section class="card"><table class="tbl" id="titheTbl"></table></section>
     <p class="note" id="titheNote"></p>
   </div>
@@ -453,12 +457,13 @@ body.locked { padding-bottom: 40px; }
       <button class="save" id="notifBtn" type="button">Turn on notifications</button>
       <div class="hint" id="notifHint" role="status" aria-live="polite"></div>
     </section>
+    <section class="card" id="yearsCard"><div class="head"><h2>Past years</h2></div><div class="list" id="yearList"></div></section>
     <section class="card" id="pastCard"><div class="head"><h2>Past reports</h2><span class="pill num" id="repCount">0</span></div><div class="list" id="repList"><div class="empty">Your first weekly report arrives Sunday at 6pm.</div></div></section>
    </div>
   </div>
 
   <div class="foot"><span id="syncedAt"></span>
-    <div class="footlinks" id="footLinks" hidden><button class="linkbtn" id="openNotif" type="button">Notifications</button><button class="linkbtn" id="openPast" type="button">Past reports</button></div>
+    <div class="footlinks" id="footLinks" hidden><button class="linkbtn" id="openNotif" type="button">Notifications</button><button class="linkbtn" id="openPast" type="button">Past reports</button><button class="linkbtn" id="openYears" type="button">Past years</button></div>
     <button class="linkbtn" id="forget" type="button" hidden>Disconnect this phone</button></div>
 </div>
 
@@ -646,7 +651,9 @@ body.locked { padding-bottom: 40px; }
   function orderedCats(c) {
     const ex = c.expenseCategories || [], inc = c.incomeCategories || [];
     if (!overview) return { expenseCategories: ex, incomeCategories: inc };
-    return { expenseCategories: byUse(ex, allExpenses()), incomeCategories: byUse(inc, allIncome()) };
+    let eR = allExpenses(), iR = allIncome();
+    if (prevO && prevO !== overview && eR.length < 40) { eR = eR.concat(prevO.expenses); iR = iR.concat(prevO.income); }  // early in a year, lean on last year's habits
+    return { expenseCategories: byUse(ex, eR), incomeCategories: byUse(inc, iR) };
   }
   function rememberCats(c) { try { if (c && c.expenseCategories) localStorage.setItem(CATS_KEY, JSON.stringify(orderedCats(c))); } catch (e) {} }
   function savedCats() { try { return JSON.parse(localStorage.getItem(CATS_KEY) || "null"); } catch (e) { return null; } }
@@ -670,6 +677,49 @@ body.locked { padding-bottom: 40px; }
   }
   function waitingNote() { const n = outbox().length; return n ? n + (n === 1 ? " entry is" : " entries are") + " saved on this phone and will send when you're back online." : ""; }
 
+  // ---------- years: each year has its own numbers in data/years/<year>/. The app follows the calendar by itself.
+  // config and overview always point at the year on screen: this year, or a past one opened from Past years.
+  const FIRST_YEAR = 2026, nowYear = () => new Date().getFullYear();
+  let cur = { c: null, o: null }, prevO = null, pastYear = null, past = null;
+  function useYear() {
+    const p = pastYear && past; config = p ? past.c : cur.c; overview = p ? past.o : cur.o;
+    $("yearBar").hidden = !p;
+    if (p) { $("yearBarText").textContent = "Looking at " + pastYear; $("yearBack").textContent = "Back to " + nowYear(); }
+    $("monthLabel").textContent = p ? String(pastYear) : MONTHS[new Date().getMonth()] + " " + nowYear();
+  }
+  const monthsTo = (m) => { sel.budget = sel.spend = sel.income = m; };
+  async function loadYear(y) {
+    const [c, o] = await Promise.all([store.readJSON("data/years/" + y + "/config.json"), store.readJSON("data/years/" + y + "/overview.json")]);
+    return c && o ? { c, o } : null;
+  }
+  async function loadThisYear() {
+    const r = await loadYear(nowYear()); if (r) return r;
+    const [c, o] = await Promise.all([store.readJSON("data/config.json"), store.readJSON("data/overview.json")]); return { c, o };
+  }
+  async function loadPrevYear() {  // last year's rows: category order in January, and tithing still to pay
+    const y = nowYear() - 1; if (y < FIRST_YEAR) return null;
+    if (prevO && prevO.year === y && new Date().getMonth() > 1) return prevO;
+    try { return await store.readJSON("data/years/" + y + "/overview.json"); } catch (e) { return prevO; }
+  }
+  function withYear(o, fn) { const keep = overview; overview = o; try { return fn(); } finally { overview = keep; } }
+  async function openYear(y) {
+    let r = null; try { r = await loadYear(y); } catch (e) {}
+    if (!r) { banner("Couldn't open " + y + ". Check your connection and try again."); closeSheet(); return; }
+    past = r; pastYear = y; useYear(); monthsTo(-1);
+    if (sheetOpen) closeSheet();
+    show("spend");
+  }
+  function closeYear() { pastYear = past = null; useYear(); monthsTo(new Date().getMonth()); }
+  function renderYears() {
+    const box = $("yearList"); box.textContent = "";
+    for (let y = nowYear() - 1; y >= FIRST_YEAR; y--) {
+      const b = el("button", "rep"), t = el("div"); b.type = "button";
+      t.append(el("b", null, String(y)), el("small", null, "Spending, income, budget and tithing"));
+      b.append(t, el("span", "chev", "›")); b.onclick = () => openYear(y); box.appendChild(b);
+    }
+    if (!box.children.length) box.appendChild(el("div", "empty", FIRST_YEAR + " shows up here on January 1."));
+  }
+
   function budgets() { return (overview && overview.budgets) || (config && config.budgets) || {}; }
   function lastMonthIdx() { const y = year(), now = new Date(); return y < now.getFullYear() ? 11 : now.getMonth(); }
 
@@ -679,6 +729,7 @@ body.locked { padding-bottom: 40px; }
   // ---------- tabs
   const titles = { add: "Hess Finance", budget: "Budget", spend: "Spending", income: "Income", tithe: "Tithing", save: "Savings" };
   function show(v) {
+    if (pastYear && (v === "add" || v === "save")) closeYear();  // adding and savings are always about today
     view = v;
     document.querySelectorAll(".tabbar button").forEach((b) => b.setAttribute("aria-selected", b.dataset.v === v));
     ["add", "budget", "spend", "income", "tithe", "save"].forEach((k) => { $("v-" + k).hidden = k !== v; });
@@ -687,6 +738,7 @@ body.locked { padding-bottom: 40px; }
     renderAll(); window.scrollTo(0, 0);
   }
   document.querySelectorAll(".tabbar button").forEach((b) => b.onclick = () => show(b.dataset.v));
+  $("yearBack").onclick = () => { closeYear(); show(view); };
 
   function monthPicker(boxId, key) {
     const box = $(boxId); box.textContent = "";
@@ -847,7 +899,7 @@ body.locked { padding-bottom: 40px; }
     const tr = el("tr", "total"); tr.append(el("td", null, "Total"), el("td", null, money0(tS)), el("td", null, money0(tB)), statusCell(tB - tS)); tbl.appendChild(tr);
     if (spent.Tithing) { const tt = el("tr", "muted"); tt.append(el("td", null, "Tithing"), el("td", null, money0(spent.Tithing)), el("td", null, "–"), el("td", null, "")); tbl.appendChild(tt); }
     const st = $("budgetStats"), over = tS > tB;
-    const when = m < 0 ? "in " + year() + " so far" : "in " + MONTHS[m];
+    const when = m < 0 ? "in " + year() + (pastYear ? "" : " so far") : "in " + MONTHS[m];
     leadStat(st, (over ? "Over budget " : "Left to spend ") + when, money0(Math.abs(tB - tS)), over ? "neg" : null,
       [["spent", money0(tS)], ["budgeted", money0(tB)]]);
     const bar = el("div", "bar" + (over ? " over" : "")); const fill = el("i"); fill.style.width = (tB ? Math.min(100, tS / tB * 100) : 0) + "%"; bar.appendChild(fill); st.appendChild(bar);
@@ -996,13 +1048,25 @@ body.locked { padding-bottom: 40px; }
   // a new paycheck in a month that was fully paid makes that month unpaid again (and the other way around)
   async function fixTitheMonths() {
     if (titheSaving || !overview) return;
-    for (let k = 0; k <= lastMonthIdx(); k++) {
+    const todo = [], check = () => { for (let k = 0; k <= lastMonthIdx(); k++) {
       const key = year() + "-" + pad(k + 1), parts = titheParts(key); if (!parts.length) continue;
-      const all = parts.every((x) => tithePaid[x.key]);
-      if (all === !!tithePaid[key]) continue;
+      const all = parts.every((x) => tithePaid[x.key]); if (all !== !!tithePaid[key]) todo.push([key, all]);
+    } };
+    check(); if (prevO && prevO.year !== overview.year) withYear(prevO, check);
+    for (const [key, all] of todo) {
+      if (titheSaving) return;
       titheSaving = true;
       try { tithePaid = await store.toggleTithing(key, all); } catch (e) {} finally { titheSaving = false; }
     }
+  }
+  function titheLeft() {  // still to pay in the year overview points at
+    const skip = new Set((overview && overview.notTithed) || []); let left = 0;
+    for (let k = 0; k <= lastMonthIdx(); k++) {
+      const key = year() + "-" + pad(k + 1), parts = titheParts(key);
+      if (parts.length) left += parts.filter((x) => !tithePaid[x.key]).reduce((a, x) => a + x.owed, 0);
+      else if (!tithePaid[key]) left += Math.round(total(allIncome().filter(inMonth(k)).filter((x) => !skip.has(x.c))) * 10) / 100;
+    }
+    return left;
   }
   async function togglePart(monthKey, partKey, partKeys) {
     if (!store.ready() || titheSaving) return;
@@ -1025,8 +1089,13 @@ body.locked { padding-bottom: 40px; }
     wrap.appendChild(box); td.appendChild(wrap); return td;
   }
   function renderTithe() {
+    const old = $("titheOld"), oldLeft = !pastYear && prevO && prevO !== overview ? withYear(prevO, titheLeft) : 0;
+    old.hidden = !(oldLeft > 0.5); old.textContent = "";
+    if (!old.hidden) { const y = prevO.year, b = el("button", "textbtn", "Open " + y); b.type = "button"; b.onclick = async () => { await openYear(y); if (pastYear) show("tithe"); }; old.append(el("span", null, y + " still has " + money0(oldLeft) + " to pay."), b); }
     const skip = new Set((overview && overview.notTithed) || ["Venmo", "Squeeze", "Robinhood"]);
-    const inc = allIncome(), exp = allExpenses(), last = lastMonthIdx(), y = year();
+    const inc = allIncome(), last = lastMonthIdx(), y = year();
+    // a payment made in January can be for December, so payments are looked up across the loaded years
+    const expAll = [overview, cur.o, prevO].filter((o, i, all) => o && all.findIndex((z) => z && z.year === o.year) === i).flatMap((o) => withYear(o, allExpenses));
     const tbl = $("titheTbl"); tbl.textContent = "";
     const hr = el("tr"); ["Month", "Income", "10%", "Paid"].forEach((h) => hr.appendChild(el("th", null, h))); tbl.appendChild(hr);
     let tI = 0, tO = 0, tPaid = 0, nPaid = 0;
@@ -1034,7 +1103,7 @@ body.locked { padding-bottom: 40px; }
       const key = y + "-" + pad(k + 1);
       const ti = total(inc.filter(inMonth(k)).filter((x) => !skip.has(x.c)));
       const owed = Math.round(ti * 10) / 100;
-      const logged = total(exp.filter((x) => x.c === "Tithing" && (x.fm ? x.fm === key : inMonth(k)(x))));
+      const logged = total(expAll.filter((x) => x.c === "Tithing" && (x.fm ? x.fm === key : x.d.startsWith(key))));
       const parts = titheParts(key);
       if (parts.length) {
         const partKeys = parts.map((x) => x.key), nDone = parts.filter((x) => tithePaid[x.key]).length;
@@ -1074,7 +1143,7 @@ body.locked { padding-bottom: 40px; }
 
   // ---------- SAVINGS view (balances typed in by Hayden, stored in data/savings.json)
   let savings = null, savingsLoaded = false, savingSaving = false, saveMode = null;
-  const IRA_LIMITS = { 2026: 7500 };
+  const IRA_LIMITS = { 2026: 7500, 2027: 7500 };
   const lastOf = (arr) => (arr && arr.length ? arr[arr.length - 1] : null);
   const todayISO = () => today();
   function hysaEstimate(sv) {
@@ -1361,6 +1430,7 @@ body.locked { padding-bottom: 40px; }
     sheetOpen = true; $("v-reports").hidden = false; document.body.classList.add("sheet-open");
     renderReports();
     const sh = $("v-reports"); sh.scrollTop = 0;
+    if (focus === "years") setTimeout(() => $("yearsCard").scrollIntoView({ block: "start" }), 50);
     if (focus === "past") setTimeout(() => $("pastCard").scrollIntoView({ block: "start" }), 50);
   }
   function closeSheet() {
@@ -1370,6 +1440,7 @@ body.locked { padding-bottom: 40px; }
   $("sheetDone").onclick = closeSheet;
   $("openNotif").onclick = () => openSheet(null, "notif");
   $("openPast").onclick = () => openSheet(null, "past");
+  $("openYears").onclick = () => openSheet(null, "years");
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && sheetOpen) closeSheet(); });
   const repKey = (p) => { const n = p.split("/").pop().replace(".json", ""); const y = n.match(/^year-(\d{4})$/); return y ? (Number(y[1]) + 1) + "-01-01~" : n.replace(/^week-/, ""); };
   async function loadReports() {
@@ -1427,7 +1498,7 @@ body.locked { padding-bottom: 40px; }
   }
   function renderReports() {
     $("sheetTitle").textContent = openId ? "Report" : "Reports";
-    renderNotif();
+    renderNotif(); renderYears();
     if (!reportsLoaded) loadReports();
     $("repCount").textContent = reports.length;
     const list = $("repList"); list.textContent = "";
@@ -1570,7 +1641,7 @@ body.locked { padding-bottom: 40px; }
   };
   $("forget").onclick = () => {
     if ($("forget").dataset.sure !== "1") { $("forget").dataset.sure = "1"; $("forget").textContent = "Tap again to remove the key from this phone"; return; }
-    store.forget(); config = overview = null; pending = []; tithePaid = {}; reports = []; reportsLoaded = false; openId = null; savings = null; savingsLoaded = false; saveMode = null;
+    store.forget(); cur = { c: null, o: null }; prevO = pastYear = past = null; config = overview = null; $("yearBar").hidden = true; pending = []; tithePaid = {}; reports = []; reportsLoaded = false; openId = null; savings = null; savingsLoaded = false; saveMode = null;
     $("forget").dataset.sure = ""; $("forget").textContent = "Disconnect this phone";
     lock(); renderAll();
   };
@@ -1583,9 +1654,11 @@ body.locked { padding-bottom: 40px; }
     try {
       const sentNow = await flushOutbox();
       if (sentNow && /^No signal/.test($("hint").textContent)) hint("Back online. Sent " + sentNow + (sentNow === 1 ? " entry" : " entries") + " that " + (sentNow === 1 ? "was" : "were") + " waiting.", "ok");
-      const [c, o, t, e, sv, px] = await Promise.all([store.readJSON("data/config.json"), store.readJSON("data/overview.json"), store.readJSON("data/tithing.json"), store.listEntries(), store.readJSON("data/savings.json"), store.readJSON("data/prices.json").catch(() => null)]);
+      const [now, old, prev, t, e, sv, px] = await Promise.all([loadThisYear(), pastYear ? loadYear(pastYear) : null, loadPrevYear(), store.readJSON("data/tithing.json"), store.listEntries(), store.readJSON("data/savings.json"), store.readJSON("data/prices.json").catch(() => null)]);
       if (!savingSaving) savings = sv; savingsLoaded = true; if (px) prices = px;
-      config = c; overview = o; pending = withOutbox(e); rememberCats(c);
+      if (cur.o && now.o && cur.o.year !== now.o.year && !pastYear) monthsTo(new Date().getMonth());  // a new year started while the app was open
+      cur = now; prevO = prev; if (pastYear && old) past = old;
+      config = cur.c; overview = cur.o; pending = withOutbox(e); rememberCats(cur.c); useYear();
       if (!titheSaving) tithePaid = (t && t.paid) || {};
       loadFailed = false;
       banner(outbox().length ? "Couldn't send everything yet. " + waitingNote() : ""); renderAll();
