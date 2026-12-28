@@ -981,9 +981,29 @@ body.locked { padding-bottom: 40px; }
     catch (e) { tithePaid = prev; failed = e && e.auth ? e.message : "Couldn't save that checkbox. Check your connection and try again."; }
     finally { titheSaving = false; renderAll(); if (failed) $("titheNote").textContent = failed; }
   }
-  // Months split into one row per income category. Each part has its own Paid key ("2026-12|BYU TA");
-  // the month key itself ("2026-12") is set only when every part is paid, so Excel and reports work as before.
-  const SPLIT_MONTHS = new Set(["2026-12"]);
+  // From December 2026 on, every income gets its own Paid box. Its key is date|category|amount, which stays the
+  // same after the entry syncs into the workbook (two identical ones on a day get #2, #3).
+  // The month key itself ("2026-12") is true only while every income in it is paid, so Excel and reports keep working.
+  const SPLIT_FROM = "2026-12";
+  function titheParts(monthKey) {
+    if (monthKey < SPLIT_FROM) return [];
+    const skip = new Set((overview && overview.notTithed) || ["Venmo", "Squeeze", "Robinhood"]), seenKeys = {};
+    return allIncome().filter((x) => x.d.startsWith(monthKey) && !skip.has(x.c) && x.a > 0)
+      .sort((a, b) => a.d.localeCompare(b.d) || a.c.localeCompare(b.c) || a.a - b.a)
+      .map((x) => { const base = x.d + "|" + x.c + "|" + Number(x.a).toFixed(2), n = seenKeys[base] = (seenKeys[base] || 0) + 1;
+        return { key: base + (n > 1 ? "#" + n : ""), d: x.d, c: x.c, a: x.a, owed: Math.round(x.a * 10) / 100 }; });
+  }
+  // a new paycheck in a month that was fully paid makes that month unpaid again (and the other way around)
+  async function fixTitheMonths() {
+    if (titheSaving || !overview) return;
+    for (let k = 0; k <= lastMonthIdx(); k++) {
+      const key = year() + "-" + pad(k + 1), parts = titheParts(key); if (!parts.length) continue;
+      const all = parts.every((x) => tithePaid[x.key]);
+      if (all === !!tithePaid[key]) continue;
+      titheSaving = true;
+      try { tithePaid = await store.toggleTithing(key, all); } catch (e) {} finally { titheSaving = false; }
+    }
+  }
   async function togglePart(monthKey, partKey, partKeys) {
     if (!store.ready() || titheSaving) return;
     const prev = tithePaid, next = Object.assign({}, tithePaid);
@@ -1015,23 +1035,19 @@ body.locked { padding-bottom: 40px; }
       const ti = total(inc.filter(inMonth(k)).filter((x) => !skip.has(x.c)));
       const owed = Math.round(ti * 10) / 100;
       const logged = total(exp.filter((x) => x.c === "Tithing" && (x.fm ? x.fm === key : inMonth(k)(x))));
-      const parts = SPLIT_MONTHS.has(key) ? Object.entries(sumBy(inc.filter(inMonth(k)).filter((x) => !skip.has(x.c)))).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]) : [];
+      const parts = titheParts(key);
       if (parts.length) {
-        const partKeys = parts.map(([c]) => key + "|" + c);
-        const owedOf = (v) => Math.round(v * 10) / 100;
-        const allPaid = partKeys.every((pk) => tithePaid[pk]);
-        const nDone = partKeys.filter((pk) => tithePaid[pk]).length;
-        const mOwed = parts.reduce((a, [, v]) => a + owedOf(v), 0);
-        tI += ti; tO += mOwed; if (allPaid) nPaid++;
-        const hrow = el("tr", "splithead" + (allPaid ? " paidrow" : ""));
+        const partKeys = parts.map((x) => x.key), nDone = parts.filter((x) => tithePaid[x.key]).length;
+        const mOwed = parts.reduce((a, x) => a + x.owed, 0);
+        tI += ti; tO += mOwed; if (nDone === parts.length) nPaid++;
+        const hrow = el("tr", "splithead");
         const hn = el("td", null, MONTHS[k]); if (logged) hn.appendChild(el("small", "logged", "logged " + money0(logged)));
         hrow.append(hn, el("td", null, money0(ti)), el("td", null, money(mOwed)), el("td", null, nDone + " of " + parts.length));
         tbl.appendChild(hrow);
-        parts.forEach(([c, v], j) => {
-          const pk = partKeys[j], on = !!tithePaid[pk], owed = owedOf(v);
-          if (on) tPaid += owed;
-          const r = el("tr", "subrow" + (on ? " paidrow" : ""));
-          r.append(el("td", null, c), el("td", null, money0(v)), el("td", null, money(owed)), checkBox(MONTHS[k] + " " + c + " tithing paid", on, () => togglePart(key, pk, partKeys)));
+        parts.forEach((x) => {
+          const on = !!tithePaid[x.key]; if (on) tPaid += x.owed;
+          const r = el("tr", "subrow"), nm = el("td", null, x.c); nm.appendChild(el("small", "logged", fmtDay(x.d)));
+          r.append(nm, el("td", null, money0(x.a)), el("td", null, money(x.owed)), checkBox(x.c + " " + fmtDay(x.d) + " " + money(x.a) + " tithing paid", on, () => togglePart(key, x.key, partKeys)));
           tbl.appendChild(r);
         });
         continue;
@@ -1049,7 +1065,7 @@ body.locked { padding-bottom: 40px; }
     leadStat($("titheStats"), left > 0.005 ? "Tithing still to pay" : "Tithing all paid", money0(Math.max(0, left)), null,
       [["owed this year", money0(tO)], ["months paid", nPaid + " of " + (last + 1)]]);
     const counted = ((config && config.incomeCategories) || []).filter((c) => !skip.has(c));
-    $("titheNote").textContent = "Tap the box once you pay a month. Counts " + (counted.length ? counted.join(", ") : "your paychecks") + ". Leaves out " + Array.from(skip).join(", ") + ".";
+    $("titheNote").textContent = "Tap a box once you pay it. Counts " + (counted.length ? counted.join(", ") : "your paychecks") + ". Leaves out " + Array.from(skip).join(", ") + ".";
     if (!overview) {
       $("titheStats").textContent = ""; $("titheNote").textContent = "";
       emptyState(tbl, loadFailed ? "Your tithing shows up once the app can reach GitHub." : "Loading your tithing");
@@ -1574,6 +1590,7 @@ body.locked { padding-bottom: 40px; }
       loadFailed = false;
       banner(outbox().length ? "Couldn't send everything yet. " + waitingNote() : ""); renderAll();
       if (reportsLoaded || sheetOpen) loadReports();
+      fixTitheMonths().then(() => { if (view === "tithe") renderTithe(); });
     } catch (err) {
       if (err && err.auth) { store.forget(); lock(err.message); }
       else { loadFailed = true; if (!pending.some((p) => p.waiting)) pending = withOutbox(pending); banner("Can't reach GitHub right now. " + (outbox().length ? waitingNote() : "Showing what was last loaded."), true); renderAll(); }
