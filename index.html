@@ -272,8 +272,14 @@ mark { background: var(--chip); color: inherit; border-radius: 3px; padding: 0 1
 .vs .hit button { border: 0; background: none; border-radius: 6px; padding: 0 0 2px; display: flex; align-items: flex-end; justify-content: center; font: 500 11px var(--f-body); color: var(--muted); cursor: pointer; min-width: 0; }
 .vs .hit button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-weight: 700; }
 .vs .hit button:disabled { opacity: .45; cursor: default; }
-.vsnote { margin-top: var(--s3); font-size: var(--t-body); color: var(--muted); }
-.vsnote b { color: var(--ink); } .vsnote b.pos { color: var(--good); } .vsnote b.neg { color: var(--bad); }
+/* the month or year in four rows, under both cash flow views */
+.sums { margin-top: var(--s4); border-top: 1px solid var(--line); padding-top: var(--s3); }
+.sums h3 { margin: 0 0 var(--s1); font-size: var(--t-body); font-weight: 600; }
+.sums dl { margin: 0; }
+.sums dl > div { display: flex; align-items: center; gap: var(--s3); padding: 10px 0; border-top: 1px solid var(--line); }
+.sums dl > div:first-child { border-top: 0; }
+.sums dt { flex: 1; } .sums dt::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: var(--s3); vertical-align: 1px; background: var(--dot); }
+.sums dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; } .sums dd.pos { color: var(--good); } .sums dd.neg { color: var(--bad); }
 .cols { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 120px; }
 .cols div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 4px; }
 .cols i { display: block; width: 100%; background: var(--navy); border-radius: 4px 4px 0 0; min-height: 2px; transition: height .6s var(--ease); }
@@ -487,7 +493,7 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
     <div class="summary" id="incStats"></div>
     <section class="card" id="cashCard"><div class="head"><h2>Cash flow</h2></div>
       <div class="seg" id="cashSeg" role="group" aria-label="Cash flow view"><button type="button" id="cfMonth" aria-pressed="true">By month</button><button type="button" id="cfFlow" aria-pressed="false">Where it went</button></div>
-      <div id="incCols"></div><div class="vsnote" id="vsNote"></div></section>
+      <div id="incCols"></div><div class="sums" id="vsNote"></div></section>
     <section class="card" id="titheCard"><div class="head"><h2>Tithing</h2><span class="tag" id="titheTag"></span></div>
       <div id="titheDue"></div><div class="hint err" id="titheHint" role="status" aria-live="polite" hidden></div>
       <div class="foottap"><button class="textbtn" id="titheAll" type="button">See every month</button></div></section>
@@ -1362,7 +1368,7 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
   let cashFlow = false;  // which cash flow view is showing; not remembered on the phone
   $("cfMonth").onclick = () => { cashFlow = false; renderIncome(); }; $("cfFlow").onclick = () => { cashFlow = true; renderIncome(); };
   const svgEl = (tag, at, st, text) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); Object.entries(at).forEach(([k, v]) => e.setAttribute(k, v)); Object.assign(e.style, st || {}); if (text != null) e.textContent = text; return e; };
-  // income up in green, spending down in red, and a line for what was kept after spending and tithing
+  // income up in green, spending down in red, and a line for what was saved after expenses and tithing
   function renderBars(box, inc, out, tithe, m, last) {
     const W = box.clientWidth || 326, H = 196, P = 6, step = W / 12, bw = Math.min(20, step - 7), wrap = el("div", "vs");
     const net = inc.map((v, k) => v - out[k] - tithe[k]).slice(0, last + 1);
@@ -1380,11 +1386,11 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
     const hit = el("div", "hit");
     inc.forEach((v, k) => {
       const b = el("button", null, SHORT[k][0]); b.type = "button"; b.disabled = k > last; b.setAttribute("aria-pressed", k === m);
-      b.setAttribute("aria-label", MONTHS[k] + (k > last ? "" : ", income " + money0(v) + ", spending " + money0(out[k]) + ", kept " + money0(net[k])));
+      b.setAttribute("aria-label", MONTHS[k] + (k > last ? "" : ", income " + money0(v) + ", expenses " + money0(out[k]) + ", saved " + money0(net[k])));
       b.onclick = () => { sel.income = k === m ? -1 : k; renderIncome(); }; hit.appendChild(b);  // tap a month to open it, tap it again for the whole year
     });
     wrap.append(svg, hit); box.appendChild(wrap);
-    const lg = el("div", "legend"); [["", "Income"], ["o", "Spending"], ["k", "Kept after tithing"]].forEach(([c, t]) => { const sp = el("span"); sp.append(el("i", c), t); lg.appendChild(sp); }); box.appendChild(lg);
+    const lg = el("div", "legend"); [["", "Income"], ["o", "Expenses"], ["k", "Saved"]].forEach(([c, t]) => { const sp = el("span"); sp.append(el("i", c), t); lg.appendChild(sp); }); box.appendChild(lg);
   }
   // where the money came from and where it went. The two sides always add up to the same total.
   const KIND = { Rent: "rent", Groceries: "food", "Eating Out": "food", Snacks: "food", Golf: "fun", Date: "fun", Gift: "fun", Subscription: "fun", Gas: "go", Car: "go", Travel: "go" }, KINDS = ["rent", "food", "fun", "go", "other"];
@@ -1401,7 +1407,7 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
     if (moreOut > 0.004) R.push({ n: "All other", v: moreOut, c: "other" });
     if (tithe > 0.004) R.push({ n: "Tithing", v: tithe, c: "tithe" });
     const sum = (l) => l.reduce((a, x) => a + x.v, 0), gap = sum(L) - sum(R);
-    if (gap > 0.004) R.push({ n: "Kept", v: gap, c: "kept" }); else if (gap < -0.004) L.push({ n: "From savings", v: -gap, c: "other" });
+    if (gap > 0.004) R.push({ n: "Saved", v: gap, c: "kept" }); else if (gap < -0.004) L.push({ n: "From savings", v: -gap, c: "other" });
     const all = sum(R); if (!(all > 0)) { box.appendChild(el("div", "empty", "Nothing to show yet.")); return; }
     const W = box.clientWidth || 326, B = 8, cx = Math.round(W * 0.43), k = 250 / all, slot = (x, min) => Math.max(x.v * k, min);
     const hL = L.reduce((a, x) => a + slot(x, 32), 0) + (L.length - 1) * 8, hR = R.reduce((a, x) => a + slot(x, 18), 0) + (R.length - 1) * 8, H = Math.max(hL, hR, 250), top = (H - all * k) / 2;
@@ -1433,11 +1439,12 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
     const inc = m < 0 ? byMonth.slice(0, last + 1).reduce((x, y) => x + y, 0) : byMonth[m];
     const out = m < 0 ? spentBy.slice(0, last + 1).reduce((x, y) => x + y, 0) : spentBy[m];
     const tithe = m < 0 ? titheBy.slice(0, last + 1).reduce((x, y) => x + y, 0) : titheBy[m];
-    const net = inc - out - tithe, vn = $("vsNote"); vn.textContent = "";
-    vn.append((m < 0 ? "This year" : MONTHS[m]) + " you earned ", el("b", null, money0(inc)));
-    if (tithe > 0) vn.append(", spent ", el("b", null, money0(out)), " and paid ", el("b", null, money0(tithe)), " in tithing");
-    else vn.append(" and spent ", el("b", null, money0(out)));
-    vn.append(net >= 0 ? ", keeping " : ", which is ", el("b", net >= 0 ? "pos" : "neg", money0(Math.abs(net))), net >= 0 ? "." : " more than you earned.");
+    const net = inc - out - tithe, vn = $("vsNote"), dl = el("dl"); vn.textContent = "";
+    vn.append(el("h3", null, m < 0 ? String(year()) : MONTHS[m] + " " + year()), dl);
+    // saved is what is left after expenses and tithing, and shows a minus when more went out than came in
+    [["Income", inc, "var(--good)"], ["Expenses", out, "var(--bad)"], ["Tithing", tithe, "var(--tithe)"], ["Saved", net, "var(--ink)", net < -0.004 ? "neg" : net > 0.004 ? "pos" : ""]].forEach(([t, v, c, cls]) => {
+      const r = el("div"); r.style.setProperty("--dot", c); r.append(el("dt", null, t), el("dd", cls || null, money0(v))); dl.appendChild(r);
+    });
     hbars($("incCats"), sumBy(rows));
     $("incCount").textContent = rows.length; txList($("incList"), rows, true, false, (x) => openEntry(x, true));
     if (!rows.length) {
