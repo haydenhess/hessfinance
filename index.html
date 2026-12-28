@@ -561,6 +561,7 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
       </div>
       <label class="f" id="noteWrapLong" hidden>Notes<input id="noteB" placeholder="Optional"></label>
       <label class="f" id="forWrap" hidden>For month<select id="forMonth"></select></label>
+      <p class="note" id="forNote" hidden></p>
       <button class="save" id="save">Save entry</button>
       <div class="after"><div class="hint" id="hint" role="status" aria-live="polite"></div><button class="textbtn" id="undo" type="button" hidden>Undo</button></div>
     </div>
@@ -948,10 +949,12 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
   function openEdit(p) {
     openPanel("addPanel"); editing = p;
     $("addTitle").textContent = "Edit entry"; $("save").textContent = "Save changes"; $("kindSeg").hidden = true; $("addPanel").querySelector("[data-close]").textContent = "Cancel";
-    setKind(p.kind); category = p.category; $("amt").value = Number(p.amount).toFixed(2); $("date").value = p.date;
-    $("noteA").value = $("noteB").value = p.notes || ""; $("desc").value = p.description || "";
-    renderChips(); renderCatLeft(); renderForMonth();
-    if (p.forMonth) { const f = $("forMonth"); if (!Array.from(f.options).some((o) => o.value === p.forMonth)) { const o = el("option", null, fmtForMonth(p.forMonth)); o.value = p.forMonth; f.appendChild(o); } f.value = p.forMonth; }
+    const paid = rentPaid(p);
+    setKind(p.kind); category = p.category; $("amt").value = Number(p.amount).toFixed(2); $("date").value = paid.date;
+    $("noteA").value = $("noteB").value = paid.notes; $("desc").value = p.description || "";
+    renderChips(); renderForMonth();
+    if (p.forMonth || p.category === "Rent") { forPicked = true; setForMonth(p.forMonth || monthKey(p.date)); renderForNote(); }
+    renderCatLeft();
     hint(""); $("undo").hidden = true;
   }
   function endEdit() {
@@ -979,27 +982,55 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
     if (!cats.length) { box.appendChild(el("div", "empty", loadFailed ? "Categories show up once the app can reach GitHub." : "Loading categories")); return; }
     cats.forEach((c) => { const b = el("button", null, c); b.type = "button"; b.setAttribute("aria-pressed", c === category); b.onclick = () => { category = c; renderChips(); renderCatLeft(); renderForMonth(); }; box.appendChild(b); });
   }
-  // Tithing only: which month the payment covers. Starts on last month, since tithing is paid after the month ends.
+  // Tithing and Rent: which month the payment covers. Tithing starts on last month, since it is paid after the month ends.
+  // Rent starts on next month from the 20th on, since it is often paid early, and otherwise on the month it is paid in.
+  const monthOf = (y, m) => { const d = new Date(y, m, 1); return d.getFullYear() + "-" + pad(d.getMonth() + 1); };
+  const longMonth = (key) => MONTHS[Number(key.slice(5)) - 1] + " " + key.slice(0, 4);
+  const rentMonth = (date) => { const [y, m, d] = date.split("-").map(Number); return monthOf(y, m - 1 + (d >= 20 ? 1 : 0)); };
+  let forPicked = false;  // true once a month was chosen by hand, so changing the date leaves it alone
   function renderForMonth() {
-    const wrap = $("forWrap"), sel = $("forMonth");
-    const show = kind === "Expense" && category === "Tithing";
-    if (show && wrap.hidden) {
-      sel.textContent = "";
-      const now = new Date();
-      for (let i = 0; i < 12; i++) {
-        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        const o = el("option", null, MONTHS[d.getMonth()] + " " + d.getFullYear());
-        o.value = d.getFullYear() + "-" + pad(d.getMonth() + 1); sel.appendChild(o);
-      }
+    const wrap = $("forWrap"), sel = $("forMonth"), date = $("date").value || today();
+    const show = kind === "Expense" && (category === "Tithing" || category === "Rent"), fresh = show && (wrap.hidden || wrap.dataset.cat !== category);
+    if (fresh) { forPicked = false; wrap.dataset.cat = category; }
+    if (show && category === "Tithing" && fresh) {
+      const now = new Date(); sel.textContent = "";
+      for (let i = 0; i < 12; i++) monthOption(sel, monthOf(now.getFullYear(), now.getMonth() - i));
       sel.selectedIndex = 1;
     }
-    wrap.hidden = !show;
+    if (show && category === "Rent") {
+      const want = forPicked ? sel.value : rentMonth(date), [y, m] = date.split("-").map(Number); sel.textContent = "";
+      for (let i = 2; i >= -9; i--) { const k = monthOf(y, m - 1 + i); if (Number(k.slice(0, 4)) >= FIRST_YEAR) monthOption(sel, k); }
+      setForMonth(want);
+    }
+    wrap.hidden = !show; renderForNote(); renderCatLeft();
+  }
+  function monthOption(sel, key) { const o = el("option", null, longMonth(key)); o.value = key; sel.appendChild(o); }
+  function setForMonth(key) { const sel = $("forMonth"); if (!Array.from(sel.options).some((o) => o.value === key)) monthOption(sel, key); sel.value = key; }
+  function renderForNote() {
+    const n = $("forNote"), k = $("forMonth").value, away = !$("forWrap").hidden && category === "Rent" && k !== monthKey($("date").value || today());
+    n.hidden = !away; n.textContent = away ? "Counts in " + longMonth(k) + ". The day you paid goes in the notes." : "";
+  }
+  $("forMonth").onchange = () => { forPicked = true; renderForNote(); renderCatLeft(); };
+  $("date").addEventListener("change", () => { if (category === "Rent") renderForMonth(); });
+  // Everything adds up by date, in the app, the reports and Excel. So rent for another month is dated inside that month
+  // (its first day when paid early, its last day when paid late) and the real day goes in the notes.
+  function rentForMonth(entry, key) {
+    entry.forMonth = key; if (key === monthKey(entry.date)) return;
+    const [y, m] = key.split("-").map(Number), d = new Date(entry.date + "T12:00:00");
+    entry.notes = [entry.notes, "Paid " + SHORT[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear()].filter(Boolean).join(", ");
+    entry.date = key + "-" + (key > monthKey(entry.date) ? "01" : pad(new Date(y, m, 0).getDate()));
+  }
+  // the other way around, for editing: the real day back out of the notes
+  function rentPaid(p) {
+    const x = p.category === "Rent" && /(?:^|, )Paid ([A-Z][a-z]{2}) (\d{1,2}), (\d{4})$/.exec(p.notes || ""), m = x ? SHORT.indexOf(x[1]) : -1;
+    return m < 0 ? { date: p.date, notes: p.notes || "" } : { date: x[3] + "-" + pad(m + 1) + "-" + pad(x[2]), notes: p.notes.slice(0, x.index) };
   }
   function fmtForMonth(key) { const [y, m] = String(key).split("-"); return MONTHS[Number(m) - 1].slice(0, 3) + " " + y; }
   function thisMonthSpent() { const m = new Date().getMonth(); return sumBy(allExpenses().filter(inMonth(m))); }
   function renderCatLeft() {
     const e = $("catLeft"); const b = budgets()[category];
-    if (kind !== "Expense" || !category || !b) { e.hidden = true; return; }
+    const other = category === "Rent" && !$("forWrap").hidden && $("forMonth").value !== monthKey(today());  // this month's budget says nothing about another month's rent
+    if (kind !== "Expense" || !category || !b || other) { e.hidden = true; return; }
     const left = b - (thisMonthSpent()[category] || 0);
     e.hidden = false; e.className = "leftnote" + (left < 0 ? " neg" : ""); e.textContent = "";
     e.insertAdjacentHTML("afterbegin", left >= 0 ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v6M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>');
@@ -1133,6 +1164,7 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
     const note = (kind === "Income" ? $("noteB") : $("noteA")).value.trim();
     const entry = { kind, amount, category, date, notes: note, description: kind === "Income" ? ($("desc").value.trim() || "Paycheck") : "", createdAt: new Date().toISOString() };
     if (kind === "Expense" && category === "Tithing" && $("forMonth").value) entry.forMonth = $("forMonth").value;
+    if (kind === "Expense" && category === "Rent" && $("forMonth").value) rentForMonth(entry, $("forMonth").value);
     $("save").disabled = true; $("undo").hidden = true;
     const id = store.newId(), ed = editing;
     try {
