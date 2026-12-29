@@ -732,19 +732,27 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
         const out = await writeFile(path, JSON.stringify(entry, null, 2) + "\n", f.sha, "Edit entry from phone");
         return Object.assign({}, entry, { id: p.id, sha: out.content.sha, path: path });
       },
+      async findEntry(id) { const path = "entries/" + id + ".json", f = await readFile(path); return f && { path: path, sha: f.sha }; },
+      async takeEntry(f) {  // true if it was removed, false if the sync already moved it into Excel
+        const res = await api("/contents/" + f.path, { method: "DELETE", body: { message: "Remove entry from phone", sha: f.sha } });
+        if (res.status === 404) return false;
+        if (!res.ok) throw new Error("delete " + res.status);
+        return true;
+      },
       async removeEntry(p) {
         const res = await api("/contents/" + p.path, { method: "DELETE", body: { message: "Remove entry from phone", sha: p.sha } });
         if (!res.ok && res.status !== 404) throw new Error("delete " + res.status);
       },
-      async toggleTithing(key, isPaid, also) {
+      async toggleTithing(key, isPaid, also, force) {
         // read the latest copy, flip one month, save; retry once if it changed underneath us
         for (let attempt = 0; attempt < 2; attempt++) {
           const f = await readFile("data/tithing.json");
           const doc = f ? JSON.parse(f.text) : { paid: {} };
           const paid = Object.assign({}, doc.paid || {});
-          if (isPaid) paid[key] = true; else delete paid[key];
+          const was = paid[key];
+          if (!isPaid) delete paid[key]; else if (!was || force) paid[key] = isPaid;  // another phone may have checked it first
           Object.entries(also || {}).forEach(([k, v]) => { if (v) paid[k] = true; else delete paid[k]; });
-          try { await writeFile("data/tithing.json", JSON.stringify({ paid: paid }, null, 2) + "\n", f && f.sha, "Update tithing"); return paid; }
+          try { await writeFile("data/tithing.json", JSON.stringify({ paid: paid }, null, 2) + "\n", f && f.sha, "Update tithing"); return { paid, was }; }
           catch (e) { if (attempt === 0 && (e.status === 409 || e.status === 422)) continue; throw e; }
         }
       },
@@ -891,7 +899,9 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
     const mk = (label, idx) => { const b = el("button", null, label); b.type = "button"; b.setAttribute("aria-pressed", sel[key] === idx); b.onclick = () => { sel[key] = idx; renderAll(); }; box.appendChild(b); return b; };
     mk("Year", -1);
     for (let m = 0; m <= last; m++) mk(SHORT[m], m);
-    const on = box.querySelector('[aria-pressed="true"]'); if (on && on.scrollIntoView) on.scrollIntoView({ inline: "center", block: "nearest" });
+    const on = box.querySelector('[aria-pressed="true"]'); if (!on) return;
+    // sideways only: scrollIntoView also moved the whole page up on every refresh
+    const b = box.getBoundingClientRect(), r = on.getBoundingClientRect(); box.scrollLeft += r.left + r.width / 2 - (b.left + b.width / 2);
   }
   // lead number block: label, one big number, then small details [label, value] pairs
   function leadStat(box, label, value, cls, details) {
@@ -1008,7 +1018,8 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
   function setForMonth(key) { const sel = $("forMonth"); if (!Array.from(sel.options).some((o) => o.value === key)) monthOption(sel, key); sel.value = key; }
   function renderForNote() {
     const n = $("forNote"), k = $("forMonth").value, away = !$("forWrap").hidden && category === "Rent" && k !== monthKey($("date").value || today());
-    n.hidden = !away; n.textContent = away ? "Counts in " + longMonth(k) + ". The day you paid goes in the notes." : "";
+    const extra = !$("forWrap").hidden && category === "Tithing" && !editing;
+    n.hidden = !away && !extra; n.textContent = extra ? "Only for anything extra. Checking a tithing box already logs its 10 percent." : away ? "Counts in " + longMonth(k) + ". The day you paid goes in the notes." : "";
   }
   $("forMonth").onchange = () => { forPicked = true; renderForNote(); renderCatLeft(); };
   $("date").addEventListener("change", () => { if (category === "Rent") renderForMonth(); });
@@ -1146,10 +1157,18 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
       del.onclick = async () => {
         if (confirmId !== p.id) { confirmId = p.id; renderQueue(); return; }
         confirmId = null;
+        const link = linkedBox(p.id);
+        if (link) {
+          if (titheSaving) return;
+          titheSaving = true; titheRev++; let bad = "";
+          try { await uncheckTithe(link); } catch (e) { bad = saveErr(e, "Couldn't remove that entry. Try again."); }
+          finally { titheSaving = false; titheRev++; renderAll(); $("queueHint").textContent = bad || "Removed, and its tithing box is unchecked."; }
+          return;
+        }
         if (p.waiting) { setOutbox(outbox().filter((o) => o.id !== p.id)); pending = pending.filter((x) => x.id !== p.id); banner(navigator.onLine ? "" : "No signal. " + waitingNote()); renderAll(); return; }
-        try { await store.removeEntry(p); pending = pending.filter((x) => x.id !== p.id); renderAll(); } catch (e) { $("queueHint").textContent = e && e.auth ? e.message : "Couldn't remove that entry. Try again."; }
+        try { await store.removeEntry(p); pending = pending.filter((x) => x.id !== p.id); renderAll(); const more = await dropOldTithe(p); if (more) $("queueHint").textContent = more.trim(); } catch (e) { $("queueHint").textContent = e && e.auth ? e.message : "Couldn't remove that entry. Try again."; }
       };
-      r.append(t, a, del); box.appendChild(r);
+      r.append(t, a, isCancel(p.id) ? el("span") : del); box.appendChild(r);
     });
     seen = new Set(pending.map((p) => p.id));
   }
@@ -1180,7 +1199,7 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
         if (!setOutbox(outbox().concat([{ id, entry }]))) throw e;  // phone storage blocked, so fall back to the old error
         saved = Object.assign({}, entry, { id, waiting: true }); offline = true;
       }
-      if (ed) { pending = pending.map((x) => (x.id === ed.id ? saved : x)); $("save").disabled = false; closePanel(); renderAll(); return; }
+      if (ed) { pending = pending.map((x) => (x.id === ed.id ? saved : x)); $("save").disabled = false; closePanel(); renderAll(); const link = linkedBox(ed.id); if (link) { await relinkTithe(link, entry); renderAll(); } else { const more = await dropOldTithe(ed); if (more) banner("Saved." + more + " Check its box again for the new amount."); } return; }
       pending = [saved].concat(pending); renderAll();
       if (offline) { banner("No signal. " + waitingNote()); hint("No signal, so " + category + " " + money(amount) + " is saved on this phone. It sends by itself when you're back online.", "ok"); }
       else hint("Saved " + category + " " + money(amount) + (entry.forMonth ? " for " + fmtForMonth(entry.forMonth) : "") + ". It goes into Excel at the next sync.", "ok");
@@ -1207,7 +1226,7 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
         if (p.waiting) setOutbox(outbox().filter((o) => o.id !== p.id)); else await store.removeEntry(p);
         pending = pending.filter((x) => x.id !== p.id);
         if (p.waiting) banner(navigator.onLine ? "" : "No signal. " + waitingNote());
-        renderAll(); hint("Took back " + p.category + " " + money(p.amount) + ".");
+        renderAll(); hint("Took back " + p.category + " " + money(p.amount) + "." + (await dropOldTithe(p)));
       }
       lastSaved = null; $("undo").hidden = true;
     } catch (e) { hint(e && e.auth ? e.message : "Couldn't undo that. Check your connection and try again.", "err"); }
@@ -1365,21 +1384,33 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
     row("Date", new Date(x.d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "long", day: "numeric", year: "numeric" }));
     row("Description", isIncome && x.desc); row("Notes", x.n); row("For month", x.fm && fmtForMonth(x.fm));
     row("Status", !p ? "In Excel" : p.waiting ? "Saved on this phone, waiting to send" : "Waiting to go into Excel"); box.appendChild(dl);
+    if (isCancel(x.id)) { box.appendChild(el("p", "note", "This cancels a payment that was already in Excel. If you did pay it, check its box again.")); return; }
     if (!p) { box.appendChild(el("p", "note", "To change this one, edit it in the workbook.")); return; }
     const btns = el("div", "btns");
     if (!p.waiting) { const e = el("button", "ghost", "Edit"); e.type = "button"; e.onclick = () => { const now = pending.find((q) => q.id === p.id); if (now) openEdit(now); else entryHint("That one already went into Excel, so change it in the workbook.", "err"); }; btns.appendChild(e); }
     const d = el("button", "ghost off", "Delete"); d.type = "button"; d.onclick = () => deleteEntry(p.id, d); btns.appendChild(d); box.appendChild(btns);
     if (p.waiting) box.appendChild(el("p", "note", "You can edit it once it has sent."));
+    if (linkedBox(p.id)) box.appendChild(el("p", "note", "Added when you checked its tithing box. Deleting it unchecks the box."));
   }
   async function deleteEntry(id, btn) {
     const p = pending.find((q) => q.id === id);
     if (!p) { entryHint("That one already went into Excel, so change it in the workbook.", "err"); return; }
     if (!p.waiting && syncing()) { entryHint(SYNC_MSG, "err"); return; }
     btn.disabled = true;
+    const link = linkedBox(id);
+    if (link) {
+      if (titheSaving) { btn.disabled = false; return; }
+      titheSaving = true; titheRev++;
+      try { await uncheckTithe(link); if (panel === "entryPanel") { $("entryBody").textContent = ""; entryHint("Deleted Tithing " + money(p.amount) + " and unchecked its box."); } }
+      catch (e) { btn.disabled = false; entryHint(saveErr(e, "Couldn't delete that. Check your connection and try again."), "err"); }
+      finally { titheSaving = false; titheRev++; renderAll(); }
+      return;
+    }
     try {
       if (p.waiting) { setOutbox(outbox().filter((o) => o.id !== id)); banner(navigator.onLine ? "" : "No signal. " + waitingNote()); } else await store.removeEntry(p);
       pending = pending.filter((q) => q.id !== id); renderAll();
       if (panel === "entryPanel") { deleted = p; $("entryBody").textContent = ""; $("undoDelete").hidden = false; entryHint("Deleted " + p.category + " " + money(p.amount) + "."); }
+      const more = await dropOldTithe(p); if (more && deleted === p) entryHint("Deleted " + p.category + " " + money(p.amount) + "." + more);
     } catch (e) { btn.disabled = false; entryHint(e && e.auth ? e.message : "Couldn't delete that. Check your connection and try again.", "err"); }
   }
   $("undoDelete").onclick = async () => {
@@ -1489,16 +1520,16 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
   }
 
   // ---------- TITHING view
-  let tithePaid = {}, titheSaving = false;
+  let tithePaid = {}, titheSaving = false, titheRev = 0;  // titheRev goes up whenever a box changes
   async function togglePaid(key) {
     if (!store.ready() || titheSaving) return;
     const prev = tithePaid, next = Object.assign({}, tithePaid);
     if (next[key]) delete next[key]; else next[key] = true;
-    tithePaid = next; titheSaving = true; renderAll();
+    tithePaid = next; titheSaving = true; titheRev++; renderAll();
     let failed = false;
-    try { tithePaid = await store.toggleTithing(key, !!next[key]); }
+    try { tithePaid = (await store.toggleTithing(key, !!next[key])).paid; }
     catch (e) { tithePaid = prev; failed = e && e.auth ? e.message : "Couldn't save that checkbox. Check your connection and try again."; }
-    finally { titheSaving = false; renderAll(); if (failed) titheFailed(failed); }
+    finally { titheSaving = false; titheRev++; renderAll(); if (failed) titheFailed(failed); }
   }
   // From December 2026 on, every income gets its own Paid box. Its key is date|category|amount, which stays the
   // same after the entry syncs into the workbook (two identical ones on a day get #2, #3).
@@ -1522,8 +1553,8 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
     check(); if (prevO && prevO.year !== overview.year) withYear(prevO, check);
     for (const [key, all] of todo) {
       if (titheSaving) return;
-      titheSaving = true;
-      try { tithePaid = await store.toggleTithing(key, all); } catch (e) {} finally { titheSaving = false; }
+      titheSaving = true; titheRev++;
+      try { tithePaid = (await store.toggleTithing(key, all)).paid; } catch (e) {} finally { titheSaving = false; titheRev++; }
     }
   }
   function titheLeft() {  // still to pay in the year overview points at
@@ -1535,25 +1566,105 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
     }
     return left;
   }
-  async function togglePart(monthKey, partKey, partKeys) {
+  // Checking a paycheck's box logs its 10 percent as a Tithing payment. The box then holds { id, a, d, m } for that payment
+  // (entry id, amount, date, month it is for) instead of just true, so unchecking can take the same payment back.
+  // Months before SPLIT_FROM and boxes checked before this existed hold true and never touch payments.
+  const payOf = (key) => { const v = tithePaid[key]; return v && v.id ? v : null; };
+  const linkedBox = (id) => Object.keys(tithePaid).find((k) => payOf(k) && tithePaid[k].id === id);
+  const isCancel = (id) => /-undo$/.test(id || "");
+  const titheTry = {}, titheFix = {};  // finished on the next refresh if the signal dropped halfway
+  const saveErr = (e, msg) => (e && (e.auth || e.told) ? e.message : msg);
+  async function putTithe(id, amount, date, forMonth, notes) {
+    const entry = { kind: "Expense", amount, category: "Tithing", date, notes, description: "", createdAt: new Date().toISOString(), forMonth };
+    let saved;
+    try { saved = await store.addEntry(entry, id); }
+    catch (e) {
+      if (e && e.status === 422) saved = Object.assign({}, entry, { id });  // already reached GitHub on an earlier try
+      else { if (!outbox().some((o) => o.id === id) && !setOutbox(outbox().concat([{ id, entry }]))) throw e; saved = Object.assign({}, entry, { id, waiting: true }); banner("No signal. " + waitingNote()); }
+    }
+    pending = [saved].concat(pending.filter((q) => q.id !== id));
+  }
+  const boxName = (key) => { const k = key.split("|"); return k[1] + " " + fmtDay(k[0]); };
+  async function checkTithe(key, owed, allPaid) {
+    const month = key.slice(0, 7), rec = titheTry[key] || { id: store.newId(), a: owed, d: today(), m: month };
+    titheTry[key] = rec;
+    const res = await store.toggleTithing(key, rec, { [month]: allPaid }); tithePaid = res.paid;
+    if ((tithePaid[key] || {}).id !== rec.id) { delete titheTry[key]; return "That one was already checked, so no payment was added."; }
+    try { await putTithe(rec.id, rec.a, rec.d, rec.m, boxName(key)); }
+    catch (e) { tithePaid = (await store.toggleTithing(key, false, { [month]: false })).paid; throw e; }
+    delete titheTry[key];
+    return "Added " + money(rec.a) + " to Tithing, dated " + fmtDay(rec.d) + ".";
+  }
+  async function uncheckTithe(key) {
+    const month = key.slice(0, 7), rec = payOf(key), here = rec && outbox().some((o) => o.id === rec.id);
+    if (rec && !here && syncing()) { const e = new Error(SYNC_MSG); e.told = true; throw e; }
+    const file = rec && !here ? await store.findEntry(rec.id) : null;  // looked up first, so no signal means nothing changes
+    const res = await store.toggleTithing(key, false, { [month]: false }); tithePaid = res.paid; delete titheTry[key]; delete titheFix[key];
+    if (!rec || !res.was || res.was.id !== rec.id) return "";
+    if (here) { setOutbox(outbox().filter((o) => o.id !== rec.id)); banner(navigator.onLine ? "" : "No signal. " + waitingNote()); }
+    let gone = !here && !file;
+    if (file) {
+      try { gone = !(await store.takeEntry(file)); }
+      catch (e) { tithePaid = (await store.toggleTithing(key, rec, null, true)).paid; throw e; }
+    }
+    pending = pending.filter((q) => q.id !== rec.id);
+    if (!gone) return "Took back the " + money(rec.a) + " Tithing payment.";
+    // already in Excel: the same day and month with a minus, so every total comes out as if it was never paid
+    await putTithe(rec.id + "-undo", -rec.a, rec.d, rec.m, "Cancels " + boxName(key));
+    return "That payment is already in Excel, so " + money(-rec.a) + " was added to cancel it.";
+  }
+  async function togglePart(monthKey, x, partKeys) {
     if (!store.ready() || titheSaving) return;
-    const prev = tithePaid, next = Object.assign({}, tithePaid);
-    if (next[partKey]) delete next[partKey]; else next[partKey] = true;
+    const prev = tithePaid, on = !tithePaid[x.key], next = Object.assign({}, tithePaid);
+    if (on) next[x.key] = true; else delete next[x.key];
     const allPaid = partKeys.every((k) => next[k]);
     if (allPaid) next[monthKey] = true; else delete next[monthKey];
-    tithePaid = next; titheSaving = true; renderAll();
-    let failed = false;
-    try { tithePaid = await store.toggleTithing(partKey, !!next[partKey], { [monthKey]: allPaid }); }
-    catch (e) { tithePaid = prev; failed = e && e.auth ? e.message : "Couldn't save that checkbox. Check your connection and try again."; }
-    finally { titheSaving = false; renderAll(); if (failed) titheFailed(failed); }
+    const had = payOf(x.key); tithePaid = next; titheSaving = true; titheRev++; renderAll();
+    let msg = "", bad = false;
+    try { if (!on && had) tithePaid = prev; msg = on ? await checkTithe(x.key, x.owed, allPaid) : await uncheckTithe(x.key); }
+    catch (e) { tithePaid = prev; bad = true; msg = saveErr(e, "Couldn't save that checkbox. Check your connection and try again."); }
+    finally { titheSaving = false; titheRev++; renderAll(); if (msg) titheSay(msg, bad ? "err" : "ok"); }
   }
-  function titheFailed(msg) { $("titheNote").textContent = msg; const h = $("titheHint"); h.textContent = msg; h.hidden = false; }
+  // a paycheck was edited or deleted in the app: take back the payment of a box that no longer exists
+  async function dropOldTithe(p) {
+    if (!p || p.kind !== "Income") return "";
+    const base = p.date + "|" + p.category + "|" + Number(p.amount).toFixed(2), o = [cur.o, prevO, past].find((z) => z && String(z.year) === p.date.slice(0, 4));
+    if (!o) return "";
+    const live = new Set(withYear(o, () => titheParts(p.date.slice(0, 7))).map((x) => x.key));
+    let msg = "";
+    for (const key of Object.keys(tithePaid).filter((k) => (k === base || k.startsWith(base + "#")) && payOf(k) && !live.has(k))) {
+      titheSaving = true; titheRev++;
+      try { await uncheckTithe(key); msg = " Its tithing payment was taken back too."; }
+      catch (e) { msg = " Its tithing payment is still logged, so delete that one too."; }
+      finally { titheSaving = false; titheRev++; renderAll(); }
+    }
+    return msg;
+  }
+  // a linked payment was edited: keep its box in step, or let go of it if it is no longer tithing
+  async function relinkTithe(key, entry) {
+    const rec = entry.kind === "Expense" && entry.category === "Tithing" ? { id: tithePaid[key].id, a: entry.amount, d: entry.date, m: entry.forMonth || entry.date.slice(0, 7) } : false;
+    titheFix[key] = rec; await finishTithe();
+  }
+  async function finishTithe() {
+    if (titheSaving) return;
+    for (const key of Object.keys(titheFix)) {
+      const rec = titheFix[key]; titheSaving = true; titheRev++;
+      try { tithePaid = (await store.toggleTithing(key, rec, rec ? null : { [key.slice(0, 7)]: false }, true)).paid; delete titheFix[key]; } catch (e) {} finally { titheSaving = false; titheRev++; }
+    }
+    for (const key of Object.keys(titheTry)) {  // the box saved but the answer never came back
+      const rec = titheTry[key]; if ((tithePaid[key] || {}).id !== rec.id) continue;
+      titheSaving = true; titheRev++;
+      try { await putTithe(rec.id, rec.a, rec.d, rec.m, boxName(key)); delete titheTry[key]; } catch (e) {} finally { titheSaving = false; titheRev++; }
+    }
+  }
+  function titheSay(msg, cls) { $("titheNote").textContent = msg; const h = $("titheHint"); h.textContent = msg; h.className = "hint " + cls; h.hidden = false; }
+  function titheFailed(msg) { titheSay(msg, "err"); }
   // everything not checked off in the year overview points at. Same amounts and same keys as the full table.
   function titheItems(old) {
     const skip = new Set((overview && overview.notTithed) || ["Venmo", "Squeeze", "Robinhood"]), out = [];
     for (let k = 0; k <= lastMonthIdx(); k++) {
       const key = year() + "-" + pad(k + 1), parts = titheParts(key), partKeys = parts.map((x) => x.key);
-      if (parts.length) parts.forEach((x) => out.push({ key: x.key, name: x.c, sub: fmtDay(x.d) + (old ? ", " + year() : "") + " · " + money0(x.a) + " income", owed: x.owed, tap: () => togglePart(key, x.key, partKeys) }));
+      if (parts.length) parts.forEach((x) => out.push({ key: x.key, name: x.c, sub: fmtDay(x.d) + (old ? ", " + year() : "") + " · " + money0(x.a) + " income", owed: x.owed, tap: () => togglePart(key, x, partKeys) }));
       else { const ti = total(allIncome().filter(inMonth(k)).filter((x) => !skip.has(x.c))); out.push({ key, name: MONTHS[k] + (old ? " " + year() : ""), sub: money0(ti) + " income", owed: Math.round(ti * 10) / 100, tap: () => togglePaid(key) }); }
     }
     return out.filter((x) => x.owed > 0.004 && (!tithePaid[x.key] || justPaid.has(x.key)));
@@ -1608,7 +1719,7 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
         parts.forEach((x) => {
           const on = !!tithePaid[x.key]; if (on) tPaid += x.owed;
           const r = el("tr", "subrow"), nm = el("td", null, x.c); nm.appendChild(el("small", "logged", fmtDay(x.d)));
-          r.append(nm, el("td", null, money0(x.a)), el("td", null, money(x.owed)), checkBox(x.c + " " + fmtDay(x.d) + " " + money(x.a) + " tithing paid", on, () => togglePart(key, x.key, partKeys)));
+          r.append(nm, el("td", null, money0(x.a)), el("td", null, money(x.owed)), checkBox(x.c + " " + fmtDay(x.d) + " " + money(x.a) + " tithing paid", on, () => togglePart(key, x, partKeys)));
           tbl.appendChild(r);
         });
         continue;
@@ -1626,7 +1737,7 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
     leadStat($("titheStats"), left > 0.005 ? "Tithing still to pay" : "Tithing all paid", money0(Math.max(0, left)), null,
       [["owed this year", money0(tO)], ["months paid", nPaid + " of " + (last + 1)]]);
     const counted = ((config && config.incomeCategories) || []).filter((c) => !skip.has(c));
-    $("titheNote").textContent = "Tap a box once you pay it. Counts " + (counted.length ? counted.join(", ") : "your paychecks") + ". Leaves out " + Array.from(skip).join(", ") + ".";
+    $("titheNote").textContent = (year() + "-12" < SPLIT_FROM ? "Tap a box once you pay it." : "Check a paycheck once you pay it and its 10 percent is logged as Tithing for you.") + " Counts " + (counted.length ? counted.join(", ") : "your paychecks") + ". Leaves out " + Array.from(skip).join(", ") + ".";
     if (!overview) {
       $("titheStats").textContent = ""; $("titheNote").textContent = "";
       emptyState(tbl, loadFailed ? "Your tithing shows up once the app can reach GitHub." : "Loading your tithing");
@@ -2161,16 +2272,17 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
     try {
       const sentNow = await flushOutbox();
       if (sentNow && /^No signal/.test($("hint").textContent)) hint("Back online. Sent " + sentNow + (sentNow === 1 ? " entry" : " entries") + " that " + (sentNow === 1 ? "was" : "were") + " waiting.", "ok");
+      const rev0 = titheRev;
       const [now, old, prev, t, e, sv, px] = await Promise.all([loadThisYear(), pastYear ? loadYear(pastYear) : null, loadPrevYear(), store.readJSON("data/tithing.json"), store.listEntries(), store.readJSON("data/savings.json"), store.readJSON("data/prices.json").catch(() => null)]);
       if (!savingSaving) savings = sv; savingsLoaded = true; if (px) prices = px;
       if (cur.o && now.o && cur.o.year !== now.o.year && !pastYear) monthsTo(new Date().getMonth());  // a new year started while the app was open
       cur = now; prevO = prev; if (pastYear && old) past = old;
-      config = cur.c; overview = cur.o; pending = withOutbox(e); rememberCats(cur.c); useYear();
-      if (!titheSaving) tithePaid = (t && t.paid) || {};
+      config = cur.c; overview = cur.o; if (!titheSaving && titheRev === rev0) pending = withOutbox(e); rememberCats(cur.c); useYear();
+      if (!titheSaving && titheRev === rev0) tithePaid = (t && t.paid) || {};
       loadFailed = false;
       banner(outbox().length ? "Couldn't send everything yet. " + waitingNote() : ""); renderAll();
       if (reportsLoaded || sheetOpen) loadReports();
-      fixTitheMonths().then(() => { if (view === "income") renderAll(); });
+      finishTithe().then(fixTitheMonths).then(() => { if (view === "income") renderAll(); });
     } catch (err) {
       if (err && err.auth) { store.forget(); lock(err.message); }
       else { loadFailed = true; if (!pending.some((p) => p.waiting)) pending = withOutbox(pending); banner("Can't reach GitHub right now. " + (outbox().length ? waitingNote() : overview ? "Showing what was last loaded." : ""), true); renderAll(); }
