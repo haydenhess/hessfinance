@@ -306,9 +306,9 @@ mark { background: var(--chip); color: inherit; border-radius: 3px; padding: 0 1
 .saveform { display: flex; flex-direction: column; gap: 12px; }
 .saveform .row2 { grid-template-columns: 1fr 1fr; }
 .saveform select { font: 400 1rem var(--f-body); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 11px 12px; width: 100%; }
-.chart { --chart-2: #9c947f; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chart { --chart-2: #7f93b0; } }
-:root[data-theme="dark"] .chart { --chart-2: #7f93b0; }
+.chart { --chart-2: #9c947f; --chart-3: #1f8f96; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chart { --chart-2: #7f93b0; --chart-3: #35b0b8; } }
+:root[data-theme="dark"] .chart { --chart-2: #7f93b0; --chart-3: #35b0b8; }
 .chart svg { width: 100%; height: auto; display: block; }
 .chart .legend { flex-wrap: wrap; } .chart .legend span { white-space: nowrap; }
 .acct .row + .row { margin-top: calc(-1 * var(--s3)); } .acct .btns { gap: 0 var(--s5); }
@@ -316,7 +316,7 @@ mark { background: var(--chip); color: inherit; border-radius: 3px; padding: 0 1
 .chart .legend { margin-top: var(--s2); font-size: var(--t-body); }
 .chart .legend b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 2px; }
 .chart .axis { display: flex; justify-content: space-between; font-size: var(--t-label); color: var(--muted); margin-top: var(--s1); }
-.lg-h { background: var(--chart); } .lg-r { background: var(--chart-2); }
+.lg-h { background: var(--chart); } .lg-r { background: var(--chart-2); } .lg-r2 { background: var(--chart-3); }
 
 /* home screen app: clear the status bar */
 body { padding-top: calc(18px + env(safe-area-inset-top, 0px)); }
@@ -1651,9 +1651,13 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
     const posted = Object.entries((sv.hysa || {}).interest || {}).filter(([k]) => k.startsWith(y)).reduce((a, [, v]) => a + Number(v), 0);
     return Math.round((posted + (est.estimated ? est.month : 0)) * 100) / 100;
   }
-  function rothYear(sv) {
+  // one Roth lives in sv.roth, any others in sv.moreRoths. Names come from the data, never from this code.
+  let saveRoth = 0;  // which one the open form is about
+  const rothList = (sv) => [sv.roth || {}].concat(sv.moreRoths || []);
+  const rothName = (r) => r.name || "Roth IRA";
+  function rothYear(r) {
     const y = String(new Date().getFullYear());
-    return ((sv.roth || {}).contributions || []).filter((c) => c.d.startsWith(y)).reduce((a, c) => a + Number(c.a), 0);
+    return (r.contributions || []).filter((c) => c.d.startsWith(y)).reduce((a, c) => a + Number(c.a), 0);
   }
   let prices = null;
   function vtsax() { return (prices && prices.VTSAX) || null; }
@@ -1672,10 +1676,11 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
   }
   function rothWeek(r) {
     // market move on the shares you hold now over the last 7 days of VTSAX prices
+    // (nothing yet for an account that is newer than a week)
     const v = vtsax(), sh = lastOf(r.shares); if (!v || !sh || !(v.history || []).length) return null;
     const hist = v.history, now = hist[hist.length - 1], cut = new Date(now.d + "T12:00:00"); cut.setDate(cut.getDate() - 7);
     const cutISO = cut.getFullYear() + "-" + pad(cut.getMonth() + 1) + "-" + pad(cut.getDate());
-    let then = null; hist.forEach((x) => { if (x.d <= cutISO) then = x; }); if (!then) return null;
+    let then = null; hist.forEach((x) => { if (x.d <= cutISO) then = x; }); if (!then || r.shares[0].d > cutISO) return null;
     const ch = sh.n * (now.p - then.p); return { ch, pct: then.p ? (now.p - then.p) / then.p * 100 : 0, since: then.d };
   }
   function rothDividends(r) {
@@ -1754,8 +1759,8 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
       };
       f.append(go);
     } else if (saveMode === "shares") {
-      const r = (savings || {}).roth || {}, last = lastOf(r.shares);
-      $("saveTitle").textContent = "Update VTSAX shares";
+      const i = saveRoth, r = rothList(savings || {})[i] || {}, last = lastOf(r.shares);
+      $("saveTitle").textContent = rothName(r) + " shares";
       f.appendChild(el("p", "note", "Use the total share count Vanguard shows. Only fill in the second box if you just bought shares, with the new money from that purchase, so it isn't counted as dividends. Leave it blank after a dividend. For a purchase, use the day the shares were bought, not the day the money posted."));
       const r2 = el("div", "row2"); r2.append(field("Total shares now", "inS", last ? String(last.n) : "0.000"), field("New money this purchase", "inC", "Leave blank if none")); f.append(r2, dateField());
       const go = el("button", "save", "Save shares"); go.id = "saveGo"; go.type = "button";
@@ -1765,8 +1770,9 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
         const d = pickedDate(last && last.d); if (!d) return;
         const first = !(r.shares || []).length;
         done(() => saveSavings((cur) => {
-          cur.roth.shares = (cur.roth.shares || []).filter((x) => x.d !== d).concat([{ d, n: sh }]).sort((a, b) => a.d.localeCompare(b.d));
-          if (c) cur.roth.contributions = (cur.roth.contributions || []).concat([{ d, a: c }]);
+          const ro = rothList(cur)[i];
+          ro.shares = (ro.shares || []).filter((x) => x.d !== d).concat([{ d, n: sh }]).sort((a, b) => a.d.localeCompare(b.d));
+          if (c) ro.contributions = (ro.contributions || []).concat([{ d, a: c }]);
           return cur;
         }, "Update VTSAX shares"), null, first ? "Saved. Your Roth now follows the VTSAX price." : "Shares saved.");
       };
@@ -1810,17 +1816,17 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
       };
       f.append(go);
     } else if (saveMode === "contrib") {
-      $("saveTitle").textContent = "Add Roth contribution";
+      const i = saveRoth; $("saveTitle").textContent = rothName(rothList(savings || {})[i] || {}) + " contribution";
       f.appendChild(el("p", "note", "Use the day the shares were bought, not the day the money posted."));
       const r2 = el("div", "row2"); r2.append(field("Amount put in", "inC", "0.00"), dateField()); f.appendChild(r2);
       const go = el("button", "save", "Save contribution"); go.id = "saveGo"; go.type = "button";
-      go.onclick = () => { const a = numIn("inC"); if (!a || a <= 0) { saveHint("Type an amount above zero.", "err"); return; } const d = pickedDate(); if (!d) return; done(() => saveSavings((cur) => { cur.roth.contributions = (cur.roth.contributions || []).concat([{ d, a }]); return cur; }, "Add Roth contribution"), null, "Contribution saved."); };
+      go.onclick = () => { const a = numIn("inC"); if (!a || a <= 0) { saveHint("Type an amount above zero.", "err"); return; } const d = pickedDate(); if (!d) return; done(() => saveSavings((cur) => { const ro = rothList(cur)[i]; ro.contributions = (ro.contributions || []).concat([{ d, a }]); return cur; }, "Add Roth contribution"), null, "Contribution saved."); };
       f.append(go);
     }
     const hint = el("div", "hint"); hint.id = "saveHint"; hint.setAttribute("role", "status"); f.appendChild(hint);
     const first = f.querySelector("input"); if (first) setTimeout(() => first.focus(), 30);
   }
-  function openSave(mode) { if (!store.ready() || !savingsLoaded) return; saveMode = savings ? mode : "setup"; $("savedNote").hidden = true; openPanel("savePanel"); renderSaveForm(); }
+  function openSave(mode, which) { if (!store.ready() || !savingsLoaded) return; saveRoth = which || 0; saveMode = savings ? mode : "setup"; $("savedNote").hidden = true; openPanel("savePanel"); renderSaveForm(); }
   function lineChart(series) {
     const pts = series.flatMap((s) => s.data.map((p) => p.d));
     if (new Set(pts).size < 2) return null;
@@ -1831,6 +1837,9 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Balances over time");
     series.forEach((s) => {
       if (s.data.length < 1) return;
+      if (s.data.length === 1) {
+        const q = s.data[0], c = document.createElementNS("http://www.w3.org/2000/svg", "circle"); c.setAttribute("cx", Math.min(W - P, P + (t(q.d) - x0) / (x1 - x0 || 1) * (W - 2 * P)).toFixed(1)); c.setAttribute("cy", (H - P - (q.v - lo) / ((max - lo) || 1) * (H - 2 * P)).toFixed(1)); c.setAttribute("r", "4"); c.style.fill = s.color; svg.appendChild(c); return;
+      }
       const d = s.data.map((p, i) => (i ? "L" : "M") + (P + (t(p.d) - x0) / (x1 - x0 || 1) * (W - 2 * P)).toFixed(1) + " " + (H - P - (p.v - lo) / ((max - lo) || 1) * (H - 2 * P)).toFixed(1)).join(" ");
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path"); path.setAttribute("d", d); path.setAttribute("fill", "none"); path.style.stroke = s.color; path.setAttribute("stroke-width", "2.5"); path.setAttribute("stroke-linecap", "round"); path.setAttribute("stroke-linejoin", "round");
       svg.appendChild(path);
@@ -1847,22 +1856,22 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
       note.textContent = "Balances stay in your private repo and are never shown in notifications.";
       return;
     }
-    const h = sv.hysa || {}, r = sv.roth || {};
-    const hb = lastOf(h.balances), rv = rothNow(r);
-    const total = (hb ? hb.v : 0) + (rv ? rv.v : 0);
-    leadStat(st, "Total saved", money0(total), null, [["savings", hb ? money0(hb.v) : "$0"], ["Roth IRA", rv ? money0(rv.v) : "$0"]]);
+    const h = sv.hysa || {}, roths = rothList(sv);
+    const hb = lastOf(h.balances), rvs = roths.map(rothNow), rSum = rvs.reduce((a, x) => a + (x ? x.v : 0), 0);
+    const total = (hb ? hb.v : 0) + rSum;
+    leadStat(st, "Total saved", money0(total), null, [["savings", hb ? money0(hb.v) : "$0"], [roths.length > 1 ? "Roth IRAs" : "Roth IRA", money0(rSum)]]);
 
     // history
     const c3 = el("section", "card chart"); cards.appendChild(c3);
     c3.appendChild(el("div", "head")).appendChild(el("h2", null, "Over time"));
-    const hs = h.balances || [], rs = rothSeries(r);
-    const svg = lineChart([{ data: hs, color: "var(--chart)" }, { data: rs, color: "var(--chart-2)" }]);
+    const hs = h.balances || [], rs = roths.map(rothSeries);
+    const svg = lineChart([{ data: hs, color: "var(--chart)" }].concat(rs.map((data, i) => ({ data, color: i ? "var(--chart-3)" : "var(--chart-2)" }))));
     if (svg) {
       c3.appendChild(svg);
-      const ds = hs.concat(rs).map((p) => p.d).sort(); const ax = el("div", "axis"); ax.append(el("span", null, fmtDay(ds[0])), el("span", null, fmtDay(ds[ds.length - 1]))); c3.appendChild(ax);
+      const ds = hs.concat(...rs).map((p) => p.d).sort(); const ax = el("div", "axis"); ax.append(el("span", null, fmtDay(ds[0])), el("span", null, fmtDay(ds[ds.length - 1]))); c3.appendChild(ax);
       const lg = el("div", "legend");
       const item = (cls, name, v) => { const sp = el("span"); sp.append(el("i", cls), name); if (v != null) sp.appendChild(el("b", null, money0(v))); return sp; };
-      lg.append(item("lg-h", "Savings", hb ? hb.v : null), item("lg-r", "Roth IRA", rv ? rv.v : null)); c3.appendChild(lg);
+      lg.append(item("lg-h", "Savings", hb ? hb.v : null), ...roths.map((r, i) => item(i ? "lg-r2" : "lg-r", roths.length > 1 ? rothName(r) : "Roth IRA", rvs[i] ? rvs[i].v : null))); c3.appendChild(lg);
     }
     else c3.appendChild(el("div", "empty", "Your chart fills in as prices and balances come in."));
 
@@ -1879,37 +1888,39 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
     const ba = el("button", "ghost", "Change APY"); ba.type = "button"; ba.onclick = () => openSave("apy");
     b1.append(bi, ba); c1.appendChild(b1);
 
-    // roth
-    const rn = rothNow(r), v = vtsax();
-    const c2 = el("section", "card acct"); cards.appendChild(c2);
-    c2.append(el("div", "eyebrow", r.name || "Vanguard Roth IRA"), el("div", "bal", rn ? money(rn.v) : "$0.00"));
-    const s2 = el("div", "sub");
-    if (rn && rn.auto) { s2.append(el("span", null, "VTSAX close " + fmtDay(rn.d))); const sp = el("span"); sp.append(el("b", null, rn.shares.toLocaleString("en-US", { maximumFractionDigits: 3 })), " shares at ", el("b", null, money(rn.price))); s2.appendChild(sp); }
-    else s2.append(el("span", null, rn ? "Updated " + fmtDay(rn.d) : "Not added yet"));
-    c2.appendChild(s2);
-    if (!(r.shares || []).length) {
-      c2.appendChild(el("p", "note", "Enter your VTSAX share count once and this card will update itself every weekday from the fund's price."));
-    } else if (!v) {
-      c2.appendChild(el("p", "note", "Waiting for the first VTSAX price. It's checked every weekday evening."));
-    }
-    const putAll = rothPutIn(r), rowG = el("div", "row");
-    if (rn && putAll > 0) { const g = rn.v - putAll, gp = g / putAll * 100; rowG.append(el("span", null, "Total gain"), el("span", g >= 0 ? "pos" : "neg", (g >= 0 ? "+" : "−") + money(Math.abs(g)) + " (" + (gp >= 0 ? "+" : "−") + Math.abs(gp).toFixed(1) + "%)")); c2.appendChild(rowG); }
-    const wk = rothWeek(r), rowW = el("div", "row");
-    if (wk) rowW.append(el("span", null, "Past week"), el("span", wk.ch >= 0 ? "pos" : "neg", (wk.ch >= 0 ? "+" : "−") + money(Math.abs(wk.ch)) + " (" + (wk.pct >= 0 ? "+" : "−") + Math.abs(wk.pct).toFixed(1) + "%)"));
-    else rowW.append(el("span", null, "Past week"), el("span", null, (r.shares || []).length ? "After a week of prices" : "After you add shares"));
-    c2.appendChild(rowW);
-    const dv = rothDividends(r), rowD = el("div", "row");
-    rowD.append(el("span", null, "Dividends earned"), el("span", dv ? "pos" : null, dv == null ? "After your next share update" : money(dv)));
-    c2.appendChild(rowD);
-    const yr = new Date().getFullYear(), lim = IRA_LIMITS[yr], put = rothYear(sv);
-    const rowP = el("div", "row"); rowP.append(el("span", null, "Put in this year"), el("span", null, money0(put) + (lim ? " of " + money0(lim) : ""))); c2.appendChild(rowP);
-    if (lim) { const bar = el("div", "bar"); const i = el("i"); i.style.width = Math.min(100, put / lim * 100) + "%"; bar.appendChild(i); c2.appendChild(bar); }
-    const b2 = el("div", "btns");
-    const bs = el("button", (r.shares || []).length ? "ghost" : "save", (r.shares || []).length ? "Update shares" : "Enter VTSAX shares"); bs.type = "button"; bs.onclick = () => openSave("shares");
-    const bc = el("button", "ghost", "Add contribution"); bc.type = "button"; bc.onclick = () => openSave("contrib");
-    b2.append(bs, bc); c2.appendChild(b2);
+    // one card for each Roth
+    roths.forEach((r, which) => {
+      const rn = rothNow(r), v = vtsax();
+      const c2 = el("section", "card acct"); cards.appendChild(c2);
+      c2.append(el("div", "eyebrow", r.name || "Vanguard Roth IRA"), el("div", "bal", rn ? money(rn.v) : "$0.00"));
+      const s2 = el("div", "sub");
+      if (rn && rn.auto) { s2.append(el("span", null, "VTSAX close " + fmtDay(rn.d))); const sp = el("span"); sp.append(el("b", null, rn.shares.toLocaleString("en-US", { maximumFractionDigits: 3 })), " shares at ", el("b", null, money(rn.price))); s2.appendChild(sp); }
+      else s2.append(el("span", null, rn ? "Updated " + fmtDay(rn.d) : "Not added yet"));
+      c2.appendChild(s2);
+      if (!(r.shares || []).length) {
+        c2.appendChild(el("p", "note", "Enter your VTSAX share count once and this card will update itself every weekday from the fund's price."));
+      } else if (!v) {
+        c2.appendChild(el("p", "note", "Waiting for the first VTSAX price. It's checked every weekday evening."));
+      }
+      const putAll = rothPutIn(r), rowG = el("div", "row");
+      if (rn && putAll > 0) { const g = rn.v - putAll, gp = g / putAll * 100; rowG.append(el("span", null, "Total gain"), el("span", g >= 0 ? "pos" : "neg", (g >= 0 ? "+" : "−") + money(Math.abs(g)) + " (" + (gp >= 0 ? "+" : "−") + Math.abs(gp).toFixed(1) + "%)")); c2.appendChild(rowG); }
+      const wk = rothWeek(r), rowW = el("div", "row");
+      if (wk) rowW.append(el("span", null, "Past week"), el("span", wk.ch >= 0 ? "pos" : "neg", (wk.ch >= 0 ? "+" : "−") + money(Math.abs(wk.ch)) + " (" + (wk.pct >= 0 ? "+" : "−") + Math.abs(wk.pct).toFixed(1) + "%)"));
+      else rowW.append(el("span", null, "Past week"), el("span", null, (r.shares || []).length ? "After a week of prices" : "After you add shares"));
+      c2.appendChild(rowW);
+      const dv = rothDividends(r), rowD = el("div", "row");
+      rowD.append(el("span", null, "Dividends earned"), el("span", dv ? "pos" : null, dv == null ? "After your next share update" : money(dv)));
+      c2.appendChild(rowD);
+      const yr = new Date().getFullYear(), lim = IRA_LIMITS[yr], put = rothYear(r);
+      const rowP = el("div", "row"); rowP.append(el("span", null, "Put in this year"), el("span", null, money0(put) + (lim ? " of " + money0(lim) : ""))); c2.appendChild(rowP);
+      if (lim) { const bar = el("div", "bar"); const i = el("i"); i.style.width = Math.min(100, put / lim * 100) + "%"; bar.appendChild(i); c2.appendChild(bar); }
+      const b2 = el("div", "btns");
+      const bs = el("button", (r.shares || []).length ? "ghost" : "save", (r.shares || []).length ? "Update shares" : "Enter VTSAX shares"); bs.type = "button"; bs.onclick = () => openSave("shares", which);
+      const bc = el("button", "ghost", "Add contribution"); bc.type = "button"; bc.onclick = () => openSave("contrib", which);
+      b2.append(bs, bc); c2.appendChild(b2);
+    });
 
-    note.textContent = "This month\u2019s interest is estimated daily from your balance and APY. Total interest is your balance minus what you\u2019ve deposited. Your Roth value is your VTSAX shares times the latest closing price from Tiingo. Balances stay in your private repo and never appear in notifications.";
+    note.textContent = "This month\u2019s interest is estimated daily from your balance and APY. Total interest is your balance minus what you\u2019ve deposited. Each Roth value is its VTSAX shares times the latest closing price from Tiingo. Balances stay in your private repo and never appear in notifications.";
   }
 
   // ---------- REPORTS view
