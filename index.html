@@ -1064,7 +1064,7 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
       $("gaugeLabel").textContent = over ? "Over budget this month" : "Left to spend this month";
       ll.append(el("span", "big num", money0(Math.abs(bud - spent))));
     }
-    renderPace(rows, now, ready); renderNear(rows, ready); renderNet(earned, spent, ready); renderRecent();
+    renderPace(rows, now, ready); renderNear(rows, ready); renderNet(earned, spent, total(tithing(allExpenses().filter(inMonth(m)))), ready); renderRecent();
     const n = pending.length, w = $("waitLine"); w.hidden = !n;
     w.textContent = n + (n === 1 ? " entry" : " entries") + " waiting to go into Excel ›";
   }
@@ -1116,11 +1116,11 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
     box.appendChild(list);
   }
   // income minus spending this month. Tithing is not spending anywhere in the app, so it is not taken off here either.
-  function renderNet(earned, spent, ready) {
-    const box = $("netCard"), net = earned - spent, loss = net < -0.004; box.textContent = "";
+  function renderNet(earned, spent, tithe, ready) {
+    const box = $("netCard"), net = earned - spent - tithe, loss = net < -0.004; box.textContent = "";
     const head = el("span", "pacehead"); head.append(el("span", "eyebrow", !ready ? "Gain or loss this month" : loss ? "Total loss this month" : "Total gain this month"), el("span", "chev", "›")); box.appendChild(head);
     if (!ready) { box.appendChild(el("span", "pacesay", notReady())); return; }
-    box.append(el("span", "v" + (loss ? " neg" : net > 0.004 ? " pos" : ""), (net > 0.004 ? "+" : "") + money0(net)), el("span", "pacesay", "Income minus spending, before tithing"));
+    box.append(el("span", "v" + (loss ? " neg" : net > 0.004 ? " pos" : ""), (net > 0.004 ? "+" : "") + money0(net)), el("span", "pacesay", "Income minus spending and tithing"));
   }
   function renderRecent() {
     const box = $("recent"), list = []; box.textContent = "";
