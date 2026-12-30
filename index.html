@@ -13,8 +13,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hess Finance">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#14263d">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f4f1e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1522" media="(prefers-color-scheme: dark)">
 <style>html{-webkit-text-size-adjust:100%}body{margin:0}img{max-width:100%}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
@@ -179,9 +180,9 @@ button:active { opacity: .8; }
 }
 
 /* tabs + overview views */
-body { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+body { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
 /* floating glass bar. Mostly solid so the labels stay readable over anything. The plain gold square in the middle adds an entry. */
-.tabbar { position: fixed; z-index: 20; left: 50%; transform: translateX(-50%); width: min(448px, calc(100% - 24px)); bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) - 10px));
+.tabbar { position: fixed; z-index: 20; left: 50%; transform: translateX(-50%); width: min(448px, calc(100% - 24px)); bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) - 20px));
   background: color-mix(in srgb, var(--card) 86%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
   border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); border-radius: 16px; display: grid; grid-template-columns: 1fr 1fr 64px 1fr 1fr; align-items: center; padding: 4px; }
 @media (prefers-reduced-transparency: reduce) { .tabbar { background: var(--card); } }
@@ -444,7 +445,9 @@ button.near:first-child { border-top: 0; } button.near:last-child { padding-bott
 .hero .pace svg { margin-top: var(--s2); } .hero .pacehead { align-items: center; }
 .hero .save { width: auto; align-self: flex-start; padding: 12px 16px; font-size: var(--t-body); }
 /* keeps the clock and battery readable while the page scrolls under them */
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 19; }
+/* iOS 26 and up blurs the top of Home Screen apps unless a real, solid, full width fixed element over 10px tall sits there
+   and the status bar style is default. Keep this one a real element, not ::before. */
+.topedge { position: fixed; top: 0; left: 0; right: 0; height: max(12px, env(safe-area-inset-top, 0px)); background: var(--bg); z-index: 35; }
 input::placeholder { color: var(--muted); opacity: 1; }
 #nearCard .list { margin-top: var(--s2); }
 /* category rows: what was spent is the big number, the budget sits quietly under the bar */
@@ -459,6 +462,7 @@ button.near { padding: var(--s4) 0; } .near:first-child, button.near:first-child
 </style>
 </head>
 <body>
+<div class="topedge" aria-hidden="true"></div>
 <div class="wrap">
   <div class="top">
   <header class="brand">
